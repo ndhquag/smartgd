@@ -712,6 +712,122 @@ function createSpeakerGrilleTexture() {
   return makeTexture(canvas, { repeatX: 1, repeatY: 1, srgb: true });
 }
 
+function createPerfboardTexture(seed = 101) {
+  const rng = mulberry32(seed);
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = "#115e38";
+  ctx.fillRect(0, 0, 512, 512);
+  // Subtle white border silkscreen
+  ctx.strokeStyle = "rgba(240,253,244,0.6)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(10, 10, 492, 492);
+  // Grid of copper perforated solder pads (classic green perfboard)
+  const step = 20;
+  for (let y = 26; y <= 486; y += step) {
+    for (let x = 26; x <= 486; x += step) {
+      ctx.fillStyle = "#d9c27e";
+      ctx.beginPath();
+      ctx.arc(x, y, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#082919";
+      ctx.beginPath();
+      ctx.arc(x, y, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // A few solder bridges / tin traces
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 5;
+  for (let i = 0; i < 18; i++) {
+    const gx = 26 + Math.floor(rng() * 18) * step;
+    const gy = 26 + Math.floor(rng() * 18) * step;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    if (rng() > 0.5) ctx.lineTo(gx + step * (1 + Math.floor(rng() * 3)), gy);
+    else ctx.lineTo(gx, gy + step * (1 + Math.floor(rng() * 3)));
+    ctx.stroke();
+  }
+  return makeTexture(canvas, { srgb: true });
+}
+
+function createPlasticSheetTexture() {
+  const rng = mulberry32(137);
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const { canvas: b, ctx: bctx } = makeCanvas(512, 512);
+  ctx.fillStyle = "rgba(232, 242, 246, 0.36)";
+  ctx.fillRect(0, 0, 512, 512);
+  bctx.fillStyle = "#808080";
+  bctx.fillRect(0, 0, 512, 512);
+
+  // Soft diagonal crinkled PE film highlights & creases
+  for (let i = 0; i < 28; i++) {
+    const x0 = rng() * 512;
+    const y0 = rng() * 512;
+    const len = 80 + rng() * 220;
+    const ang = -0.35 + (rng() - 0.5) * 0.9;
+    const x1 = x0 + Math.cos(ang) * len;
+    const y1 = y0 + Math.sin(ang) * len;
+    const bright = rng() > 0.4;
+    ctx.strokeStyle = bright ? "rgba(255,255,255,0.28)" : "rgba(180,205,215,0.20)";
+    ctx.lineWidth = 4 + rng() * 10;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo((x0 + x1) * 0.5 + (rng() - 0.5) * 28, (y0 + y1) * 0.5 + (rng() - 0.5) * 28, x1, y1);
+    ctx.stroke();
+
+    bctx.strokeStyle = bright ? "rgba(225,225,225,0.5)" : "rgba(50,50,50,0.45)";
+    bctx.lineWidth = 6 + rng() * 12;
+    bctx.lineCap = "round";
+    bctx.beginPath();
+    bctx.moveTo(x0, y0);
+    bctx.quadraticCurveTo((x0 + x1) * 0.5, (y0 + y1) * 0.5, x1, y1);
+    bctx.stroke();
+  }
+  return {
+    map: makeTexture(canvas, { repeatX: 1, repeatY: 1, srgb: true }),
+    bumpMap: makeTexture(b, { repeatX: 1, repeatY: 1, srgb: false }),
+  };
+}
+
+function createBuckDisplayTexture() {
+  const { canvas, ctx } = makeCanvas(256, 128);
+  ctx.fillStyle = "#080c14";
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 248, 120);
+  // Crisp glowing blue 7-segment style voltage readout "12.0"
+  ctx.fillStyle = "#38bdf8";
+  ctx.shadowColor = "#38bdf8";
+  ctx.shadowBlur = 16;
+  ctx.font = "bold 76px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("12.0", 122, 68);
+  ctx.shadowBlur = 0;
+  ctx.font = "bold 20px monospace";
+  ctx.fillStyle = "#7dd3fc";
+  ctx.fillText("V", 226, 78);
+  return makeTexture(canvas, { srgb: true });
+}
+
+function createAbsWhiteTexture(seed = 173) {
+  const rng = mulberry32(seed);
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = "#e8ece9";
+  ctx.fillRect(0, 0, 512, 512);
+  // Very subtle matte injection-molded / cut-sheet ABS texture
+  for (let i = 0; i < 1200; i++) {
+    const x = rng() * 512;
+    const y = rng() * 512;
+    const v = 222 + Math.floor(rng() * 24);
+    ctx.fillStyle = `rgba(${v},${v + 2},${v + 1},0.32)`;
+    ctx.fillRect(x, y, 2 + rng() * 4, 2 + rng() * 4);
+  }
+  return makeTexture(canvas, { repeatX: 2, repeatY: 2, srgb: true });
+}
+
 function createSolderPcbTexture(baseColor = "#0f3d29", seed = 55) {
   const rng = mulberry32(seed);
   const { canvas, ctx } = makeCanvas(256, 256);
@@ -763,6 +879,10 @@ export function createGardenMaterials(clippingPlanes = []) {
   const pcbGenericDark = createSolderPcbTexture("#1a262a", 67);
   const pcbBlue = createSolderPcbTexture("#113c88", 83);
   const pcbPurple = createSolderPcbTexture("#4b206e", 91);
+  const perfboardTex = createPerfboardTexture(101);
+  const plasticSheetTex = createPlasticSheetTexture();
+  const buckDispTex = createBuckDisplayTexture();
+  const absWhiteTex = createAbsWhiteTexture(173);
 
   const oledScreen = createOledScreenCanvas();
   const voiceTft = createVoiceTftCanvas();
@@ -782,6 +902,59 @@ export function createGardenMaterials(clippingPlanes = []) {
       color: 0x8b5a34,
       roughness: 0.85,
       metalness: 0.02,
+    }),
+    absWhite: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      map: absWhiteTex,
+      color: 0xf1f5f3,
+      roughness: 0.48,
+      metalness: 0.04,
+    }),
+    absOffWhite: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0xd9e0dd,
+      roughness: 0.54,
+      metalness: 0.04,
+    }),
+    cardboard: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0x9e7a52,
+      roughness: 0.92,
+      metalness: 0.0,
+    }),
+    perfboard: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      map: perfboardTex,
+      roughness: 0.42,
+      metalness: 0.16,
+    }),
+    plasticSheet: new THREE.MeshPhysicalMaterial({
+      ...baseClip,
+      map: plasticSheetTex.map,
+      bumpMap: plasticSheetTex.bumpMap,
+      bumpScale: 0.018,
+      color: 0xe6f2f6,
+      transparent: true,
+      opacity: 0.44,
+      roughness: 0.22,
+      metalness: 0.02,
+      depthWrite: false,
+    }),
+    buckDisplay: new THREE.MeshBasicMaterial({
+      ...baseClip,
+      map: buckDispTex,
+    }),
+    switchWhite: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0xf6f8f7,
+      roughness: 0.35,
+      metalness: 0.05,
+    }),
+    beltBlack: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0x15181a,
+      roughness: 0.82,
+      metalness: 0.05,
     }),
     aluminum: new THREE.MeshStandardMaterial({
       ...baseClip,

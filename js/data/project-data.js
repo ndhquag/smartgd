@@ -883,7 +883,7 @@ export const CROSS_SECTION_PRESETS = [
     planes: {
       x: { enabled: false, value: 0, invert: false },
       y: { enabled: false, value: 0, invert: false },
-      z: { enabled: true, value: 0.12, invert: false },
+      z: { enabled: true, value: 0.08, invert: false },
       diagonal: { enabled: false, value: 0, invert: false },
     },
     focusTarget: "soil-bed-roots",
@@ -921,10 +921,10 @@ export const CROSS_SECTION_PRESETS = [
     planes: {
       x: { enabled: false, value: 0, invert: false },
       y: { enabled: false, value: 0, invert: false },
-      z: { enabled: true, value: 0.42, invert: true },
+      z: { enabled: true, value: 0.15, invert: false },
       diagonal: { enabled: false, value: 0, invert: false },
     },
-    focusTarget: "main-esp32",
+    focusTarget: "main-box",
   },
   {
     id: "roof-mechanism",
@@ -939,7 +939,7 @@ export const CROSS_SECTION_PRESETS = [
     ],
     planes: {
       x: { enabled: false, value: 0, invert: false },
-      y: { enabled: true, value: 0.68, invert: true },
+      y: { enabled: true, value: 0.57, invert: false },
       z: { enabled: false, value: 0, invert: false },
       diagonal: { enabled: false, value: 0, invert: false },
     },
@@ -957,7 +957,7 @@ export const CROSS_SECTION_PRESETS = [
       "Cấu trúc nam châm, cuộn dây và màng loa 4 Ω bên dưới màn ST7789",
     ],
     planes: {
-      x: { enabled: true, value: 0.68, invert: true },
+      x: { enabled: true, value: 0.76, invert: false },
       y: { enabled: false, value: 0, invert: false },
       z: { enabled: false, value: 0, invert: false },
       diagonal: { enabled: false, value: 0, invert: false },
