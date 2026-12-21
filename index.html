@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#05110c">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305110c'/%3E%3Cpath d='M16 3L27.5 9.6V22.4L16 29L4.5 22.4V9.6L16 3Z' stroke='%2334d399' stroke-width='2' fill='rgba(52,211,153,0.16)'/%3E%3Cpath d='M16 22V12M16 14C16 10.4 18.9 8.4 22.3 8.8C22 12.2 19.7 14.3 16 14ZM16 16.5C16 13.3 13.4 11.6 10.2 12C10.5 15.1 12.7 16.9 16 16.5Z' stroke='%23a3e635' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="description" content="Mô phỏng 3D tương tác, mặt cắt đa chiều, sơ đồ mạch PCB 7x9 và dự toán BOM hệ thống Khu Vườn Thông Minh IoT/AI — Trường THPT Vinh Xuân, Nhóm 2 Lớp 12B6 (2026–2027).">
+  <title>Khu Vườn Thông Minh • 3D Lab | THPT Vinh Xuân</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/styles.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Nền Aurora + Lưới + Hạt phát sáng -->
+  <div class="bg-aurora" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+  </div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <a class="skip-link" href="#studio">Bỏ qua đến Studio 3D</a>
+
+  <!-- Header kính nổi -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a href="#overview" class="brand" aria-label="Khu Vườn Thông Minh 3D Lab - Về đầu trang">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M16 3L27.5 9.6V22.4L16 29L4.5 22.4V9.6L16 3Z" stroke="url(#bmGrad)" stroke-width="1.9" fill="rgba(52,211,153,0.12)"/>
+            <path d="M16 23V13M16 14C16 10.2 19 8.2 22.6 8.6C22.4 12.4 19.9 14.6 16 14ZM16 16.5C16 13.1 13.3 11.4 10 11.8C10.2 15.1 12.5 17 16 16.5Z" stroke="#a3e635" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="bmGrad" x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#34d399"/>
+                <stop offset="1" stop-color="#a3e635"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Khu Vườn Thông Minh</strong>
+          <small>3D Lab • THPT Vinh Xuân</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <a href="#overview" data-nav="overview">Tổng quan</a>
+        <a href="#studio" data-nav="studio">Studio 3D</a>
+        <a href="#architecture" data-nav="architecture">Kiến trúc</a>
+        <a href="#schematics" data-nav="schematics">Sơ đồ &amp; PCB</a>
+        <a href="#bom" data-nav="bom">Dự toán BOM</a>
+        <a href="#team" data-nav="team">Nhóm</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="pill-toggle" id="eco-toggle" aria-pressed="false" title="Bật/tắt chế độ tiết kiệm tài nguyên (giảm hiệu ứng nền và pixel ratio 3D)" aria-label="Chế độ tiết kiệm tài nguyên">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+          <span class="eco-label">Eco</span>
+        </button>
+
+        <a class="btn btn-primary btn-sm header-cta" id="header-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" target="_blank" rel="noopener noreferrer">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Live Dashboard</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7M7 7h10v10"/>
+          </svg>
+        </a>
+
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav" aria-label="Mở menu điều hướng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav" id="mobile-nav" hidden>
+      <a href="#overview">Tổng quan</a>
+      <a href="#studio">Studio 3D</a>
+      <a href="#architecture">Kiến trúc 7 phân hệ</a>
+      <a href="#schematics">Sơ đồ &amp; PCB 7×9</a>
+      <a href="#bom">Dự toán BOM</a>
+      <a href="#team">Nhóm thực hiện</a>
+      <a href="https://huy288326-cell.github.io/khu-vuon-iot/" target="_blank" rel="noopener noreferrer" class="mobile-live-link">Mở Dashboard Thực Tế ↗</a>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ==================== 1. HERO & BỐI CẢNH ==================== -->
+    <section id="overview" class="section hero-section">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow-badge" id="hero-badge">
+              <span class="badge-pulse" aria-hidden="true"></span>
+              <span>Trường THPT Vinh Xuân • Nhóm 2 – Lớp 12B6 • 2026 – 2027</span>
+            </div>
+
+            <h1 class="hero-title" id="hero-title">
+              Mô phỏng 3D &amp; Bóc tách Kỹ thuật
+              <span class="text-gradient">Khu Vườn Thông Minh IoT / AI</span>
+            </h1>
+
+            <p class="hero-subtitle" id="hero-subtitle">
+              Phòng thí nghiệm số trực quan hóa toàn bộ 7 phân hệ phần cứng, 34 linh kiện 3D lắp ráp theo kích thước thực, công nghệ cắt mặt cắt 4 chiều soi sâu bên trong luống đất, tủ ESP32 và buồng quang phổ NPK 7×9.
+            </p>
+
+            <div class="hero-actions">
+              <a href="#studio" class="btn btn-primary btn-lg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/>
+                  <path d="m3 7 9 5 9-5M12 22V12"/>
+                </svg>
+                <span>Khám phá Mô phỏng 3D</span>
+              </a>
+              <a id="hero-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-lg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+                <span>Dashboard Giám Sát Thực Tế</span>
+              </a>
+            </div>
+
+            <div class="hero-kpis" role="list" aria-label="Chỉ số tổng quan dự án">
+              <div class="kpi-chip" role="listitem">
+                <span class="kpi-val" id="kpi-subsystems">7</span>
+                <span class="kpi-lbl">Phân hệ phần cứng</span>
+              </div>
+              <div class="kpi-chip" role="listitem">
+                <span class="kpi-val" id="kpi-parts">34</span>
+                <span class="kpi-lbl">Linh kiện 3D chi tiết</span>
+              </div>
+              <div class="kpi-chip" role="listitem">
+                <span class="kpi-val">4D</span>
+                <span class="kpi-lbl">Mặt cắt X/Y/Z/Chéo</span>
+              </div>
+              <div class="kpi-chip kpi-accent" role="listitem">
+                <span class="kpi-val" id="kpi-total-bom">—</span>
+                <span class="kpi-lbl">Tổng dự toán BOM</span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="hero-showcase glass" aria-label="Điểm nhấn kỹ thuật và lối tắt Studio 3D">
+            <div class="showcase-head">
+              <span class="eyebrow">Cấu trúc số hóa CAD / WebGL</span>
+              <span class="chip chip-emerald">Three.js v0.164</span>
+            </div>
+
+            <div class="spec-matrix">
+              <div class="spec-node" style="--c: var(--accent)">
+                <span class="spec-tag">Điều khiển trung tâm</span>
+                <strong>ESP32 + MQTT EMQX</strong>
+                <small>UDP 4210 • Apps Script • OLED</small>
+              </div>
+              <div class="spec-node" style="--c: var(--n)">
+                <span class="spec-tag">Quang phổ NPK đất</span>
+                <strong>ESP32-C3 + PCB 7×9</strong>
+                <small>Beer-Lambert • 470/625/890nm</small>
+              </div>
+              <div class="spec-node" style="--c: var(--sky)">
+                <span class="spec-tag">Thị giác sâu bệnh</span>
+                <strong>ESP32-S3 + OV5640</strong>
+                <small>Camera Mast • AI Vision</small>
+              </div>
+              <div class="spec-node" style="--c: var(--hum)">
+                <span class="spec-tag">Trợ lý giọng nói</span>
+                <strong>"Hey Coconut" I2S</strong>
+                <small>ST7789 TFT • WakeWord + VAD</small>
+              </div>
+            </div>
+
+            <div class="quick-jumps">
+              <span class="quick-jumps-label">Mở nhanh góc nhìn chuyên sâu:</span>
+              <div class="quick-jumps-list" id="hero-quick-jumps">
+                <button type="button" class="jump-chip" data-jump-explode="0.85">Tách lớp toàn hệ</button>
+                <button type="button" class="jump-chip" data-jump-subsystem="npk-ec-probe">Buồng NPK 7×9</button>
+                <button type="button" class="jump-chip" data-jump-subsystem="main-controller">Tủ ESP32 chính</button>
+                <button type="button" class="jump-chip" data-jump-subsystem="auto-roof">Mái che NEMA14</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Bối cảnh & Mục tiêu -->
+        <div class="context-block">
+          <div class="section-mini-head">
+            <span class="eyebrow">Bối cảnh &amp; Lý do nghiên cứu</span>
+            <h2>Giải bài toán canh tác thông minh bằng dữ liệu thực</h2>
+          </div>
+          <div class="context-grid" id="context-cards"></div>
+        </div>
+
+        <!-- Quy trình nghiên cứu -->
+        <div class="workflow-block">
+          <div class="section-mini-head">
+            <span class="eyebrow">Quy trình thực hiện</span>
+            <h2>Từ thiết kế mạch đến mô phỏng 3D &amp; giám sát thời gian thực</h2>
+          </div>
+          <ol class="workflow-steps" id="workflow-steps"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. STUDIO 3D SIÊU CHI TIẾT ==================== -->
+    <section id="studio" class="section studio-section" aria-label="Studio 3D Siêu Chi Tiết">
+      <div class="studio-header">
+        <div class="studio-title-group">
+          <span class="eyebrow">Trung tâm tương tác • WebGL Real-time</span>
+          <h2>Studio 3D Siêu Chi Tiết</h2>
+        </div>
+
+        <div class="studio-toolbar">
+          <button type="button" class="btn btn-glass btn-sm drawer-toggle" id="btn-toggle-tree" aria-controls="studio-left" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18M3 12h12M3 18h18"/>
+            </svg>
+            <span>Cây linh kiện</span>
+          </button>
+
+          <div class="studio-breadcrumb" id="studio-breadcrumb" aria-live="polite">
+            <span class="bc-dot" id="bc-dot"></span>
+            <span id="bc-text">Toàn bộ hệ thống (7 phân hệ • 34 linh kiện)</span>
+          </div>
+
+          <button type="button" class="btn btn-glass btn-sm drawer-toggle" id="btn-toggle-inspector" aria-controls="studio-right" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 16v-4M12 8h.01"/>
+            </svg>
+            <span>Thông số</span>
+          </button>
+
+          <button type="button" class="icon-btn" id="btn-studio-fullscreen" title="Phóng to toàn màn hình Studio" aria-label="Toàn màn hình Studio 3D">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="studio-shell" id="studio-shell">
+        <div class="drawer-scrim" id="drawer-scrim" hidden></div>
+
+        <!-- PANE TRÁI: CÂY PHÂN HỆ & LINH KIỆN -->
+        <aside class="studio-pane studio-left glass" id="studio-left" aria-label="Cây phân hệ và linh kiện">
+          <div class="pane-head">
+            <div>
+              <h3>Cây linh kiện 3D</h3>
+              <small id="tree-summary">7 phân hệ • 34 mục</small>
+            </div>
+            <div class="pane-head-actions">
+              <button type="button" class="mini-text-btn" id="btn-expand-all-tree" title="Mở rộng hoặc thu gọn tất cả">Thu gọn</button>
+              <button type="button" class="icon-btn icon-btn-sm drawer-close" data-close-drawers aria-label="Đóng cây linh kiện">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m20 20-3.5-3.5"/>
+            </svg>
+            <input type="search" id="tree-search" placeholder="Tìm linh kiện, GPIO, IC..." aria-label="Tìm kiếm linh kiện trong cây 3D">
+          </div>
+
+          <div class="tree-scroll" id="part-tree" role="tree" aria-label="Danh sách phân hệ và linh kiện"></div>
+        </aside>
+
+        <!-- PANE GIỮA: VIEWPORT 3D WEBGL -->
+        <div class="studio-center">
+          <div class="viewport-frame glass">
+            <div id="garden-viewport" class="garden-viewport" role="region" aria-label="Không gian mô phỏng 3D tương tác Khu Vườn Thông Minh"></div>
+
+            <!-- Thanh chế độ nổi phía trên -->
+            <div class="vp-top-bar">
+              <div class="mode-pills" role="group" aria-label="Chế độ xem 3D nhanh">
+                <button type="button" class="mode-pill is-active" data-vp-mode="assemble">Lắp ráp</button>
+                <button type="button" class="mode-pill" data-vp-mode="explode-sys">Tách hệ</button>
+                <button type="button" class="mode-pill" data-vp-mode="explode-all">Tách chi tiết</button>
+                <button type="button" class="mode-pill" data-vp-mode="isolate" id="btn-mode-isolate" aria-pressed="false">Cô lập</button>
+                <button type="button" class="mode-pill mode-pill-reset" data-vp-mode="reset" title="Đặt lại góc nhìn (phím R)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+                  </svg>
+                  <span>Đặt lại góc</span>
+                </button>
+              </div>
+              <span class="vp-hint">Kéo để xoay • Cuộn để zoom • Nhấn linh kiện để soi</span>
+            </div>
+
+            <!-- Telemetry FPS mini -->
+            <div class="vp-telemetry" id="vp-telemetry" aria-label="Thông số hiệu năng WebGL">
+              <span class="tel-item"><strong id="tel-fps">—</strong> FPS</span>
+              <span class="tel-sep">•</span>
+              <span class="tel-item"><strong id="tel-draws">—</strong> draws</span>
+              <span class="tel-sep">•</span>
+              <span class="tel-item"><strong id="tel-tris">—</strong> tris</span>
+              <span class="tel-badge" id="tel-status" hidden>ECO</span>
+            </div>
+
+            <!-- Hover tooltip theo con trỏ -->
+            <div class="vp-tooltip" id="viewport-tooltip" hidden role="tooltip">
+              <span class="tt-sub" id="tt-sub">Phân hệ</span>
+              <strong class="tt-name" id="tt-name">Tên linh kiện</strong>
+              <span class="tt-price" id="tt-price">0 ₫</span>
+            </div>
+
+            <!-- Loading overlay -->
+            <div class="vp-overlay" id="vp-loading">
+              <div class="vp-loader-card">
+                <div class="loader-ring" aria-hidden="true"></div>
+                <strong>Đang dựng mô hình 3D...</strong>
+                <small>Nạp 7 phân hệ, 34 linh kiện &amp; vật liệu PBR</small>
+              </div>
+            </div>
+
+            <!-- Graceful WebGL fallback -->
+            <div class="vp-overlay vp-fallback" id="vp-fallback" hidden>
+              <div class="vp-fallback-card glass">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+                  <path d="M12 9v4M12 17h.01"/>
+                </svg>
+                <h3>Không thể khởi tạo khung hình WebGL 3D</h3>
+                <p id="vp-fallback-msg">Trình duyệt hoặc thiết bị hiện tại không hỗ trợ WebGL. Bạn vẫn có thể tra cứu đầy đủ cây linh kiện, bảng thông số, sơ đồ PCB và dự toán BOM bên dưới.</p>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-retry-webgl">Thử khởi tạo lại 3D</button>
+              </div>
+            </div>
+
+            <!-- Control Dock phía dưới -->
+            <div class="control-dock glass" id="control-dock">
+              <div class="dock-header">
+                <div class="dock-tabs" role="tablist" aria-label="Bảng điều khiển Studio 3D">
+                  <button type="button" role="tab" class="dock-tab is-active" id="tab-explode" aria-selected="true" aria-controls="panel-explode" data-dock-tab="explode">
+                    Tách lớp
+                  </button>
+                  <button type="button" role="tab" class="dock-tab" id="tab-cutaway" aria-selected="false" aria-controls="panel-cutaway" data-dock-tab="cutaway">
+                    Mặt cắt đa chiều
+                  </button>
+                  <button type="button" role="tab" class="dock-tab" id="tab-sim" aria-selected="false" aria-controls="panel-sim" data-dock-tab="sim">
+                    Mô phỏng hoạt động
+                  </button>
+                </div>
+
+                <button type="button" class="icon-btn icon-btn-sm dock-collapse-btn" id="btn-toggle-dock" aria-expanded="true" aria-label="Thu gọn hoặc mở bảng điều khiển">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="dock-body" id="dock-body">
+                <!-- TAB 1: TÁCH LỚP -->
+                <div class="dock-panel is-active" id="panel-explode" role="tabpanel" aria-labelledby="tab-explode">
+                  <div class="explode-grid">
+                    <label class="slider-control">
+                      <div class="slider-label-row">
+                        <span>Tách phân hệ (System Explode)</span>
+                        <strong id="val-sys-explode">0%</strong>
+                      </div>
+                      <input type="range" id="slider-sys-explode" min="0" max="100" value="0" aria-label="Mức tách phân hệ từ 0 đến 100 phần trăm">
+                    </label>
+
+                    <label class="slider-control">
+                      <div class="slider-label-row">
+                        <span>Tách chi tiết linh kiện (Part Explode)</span>
+                        <strong id="val-sub-explode">0%</strong>
+                      </div>
+                      <input type="range" id="slider-sub-explode" min="0" max="100" value="0" aria-label="Mức tách chi tiết linh kiện từ 0 đến 100 phần trăm">
+                    </label>
+
+                    <div class="explode-presets" role="group" aria-label="Mức tách nhanh">
+                      <button type="button" class="chip-btn" data-explode-preset="0,0">0% Lắp</button>
+                      <button type="button" class="chip-btn" data-explode-preset="45,45">45% Vừa</button>
+                      <button type="button" class="chip-btn" data-explode-preset="100,100">100% Hết</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 2: MẶT CẮT ĐA CHIỀU -->
+                <div class="dock-panel" id="panel-cutaway" role="tabpanel" aria-labelledby="tab-cutaway" hidden>
+                  <div class="cutaway-top">
+                    <div class="preset-chips" id="cutaway-presets" aria-label="Mẫu mặt cắt sẵn có"></div>
+                    <div class="cutaway-global-actions">
+                      <label class="inline-switch">
+                        <input type="checkbox" id="toggle-laser-helpers" checked>
+                        <span>Khung Laser</span>
+                      </label>
+                      <button type="button" class="chip-btn chip-danger" id="btn-clear-cutaway">Xóa mặt cắt</button>
+                    </div>
+                  </div>
+
+                  <div class="cutaway-callout" id="cutaway-callout" hidden>
+                    <strong id="callout-title">Góc nhìn mặt cắt</strong>
+                    <ul id="callout-list"></ul>
+                  </div>
+
+                  <div class="planes-grid" id="cutaway-planes">
+                    <div class="plane-card" data-axis="x" style="--pc: #34d399">
+                      <div class="plane-head">
+                        <label class="axis-check">
+                          <input type="checkbox" data-plane-enable="x" aria-label="Bật mặt cắt trục X">
+                          <span class="axis-dot"></span>
+                          <strong>Trục X</strong>
+                        </label>
+                        <div class="plane-tools">
+                          <span class="plane-val" data-plane-val="x">0%</span>
+                          <button type="button" class="axis-invert-btn" data-plane-invert="x" title="Đảo chiều cắt trục X" aria-label="Đảo chiều cắt trục X" aria-pressed="false">⇆</button>
+                        </div>
+                      </div>
+                      <input type="range" min="-100" max="100" value="0" data-plane-slider="x" aria-label="Vị trí mặt cắt trục X">
+                    </div>
+
+                    <div class="plane-card" data-axis="y" style="--pc: #38bdf8">
+                      <div class="plane-head">
+                        <label class="axis-check">
+                          <input type="checkbox" data-plane-enable="y" aria-label="Bật mặt cắt trục Y">
+                          <span class="axis-dot"></span>
+                          <strong>Trục Y</strong>
+                        </label>
+                        <div class="plane-tools">
+                          <span class="plane-val" data-plane-val="y">0%</span>
+                          <button type="button" class="axis-invert-btn" data-plane-invert="y" title="Đảo chiều cắt trục Y" aria-label="Đảo chiều cắt trục Y" aria-pressed="false">⇆</button>
+                        </div>
+                      </div>
+                      <input type="range" min="-100" max="100" value="0" data-plane-slider="y" aria-label="Vị trí mặt cắt trục Y">
+                    </div>
+
+                    <div class="plane-card" data-axis="z" style="--pc: #a3e635">
+                      <div class="plane-head">
+                        <label class="axis-check">
+                          <input type="checkbox" data-plane-enable="z" aria-label="Bật mặt cắt trục Z">
+                          <span class="axis-dot"></span>
+                          <strong>Trục Z</strong>
+                        </label>
+                        <div class="plane-tools">
+                          <span class="plane-val" data-plane-val="z">0%</span>
+                          <button type="button" class="axis-invert-btn" data-plane-invert="z" title="Đảo chiều cắt trục Z" aria-label="Đảo chiều cắt trục Z" aria-pressed="false">⇆</button>
+                        </div>
+                      </div>
+                      <input type="range" min="-100" max="100" value="0" data-plane-slider="z" aria-label="Vị trí mặt cắt trục Z">
+                    </div>
+
+                    <div class="plane-card" data-axis="diagonal" style="--pc: #fbbf24">
+                      <div class="plane-head">
+                        <label class="axis-check">
+                          <input type="checkbox" data-plane-enable="diagonal" aria-label="Bật mặt cắt mặt chéo">
+                          <span class="axis-dot"></span>
+                          <strong>Mặt chéo</strong>
+                        </label>
+                        <div class="plane-tools">
+                          <span class="plane-val" data-plane-val="diagonal">0%</span>
+                          <button type="button" class="axis-invert-btn" data-plane-invert="diagonal" title="Đảo chiều cắt mặt chéo" aria-label="Đảo chiều cắt mặt chéo" aria-pressed="false">⇆</button>
+                        </div>
+                      </div>
+                      <input type="range" min="-100" max="100" value="0" data-plane-slider="diagonal" aria-label="Vị trí mặt cắt mặt chéo">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAB 3: MÔ PHỎNG HOẠT ĐỘNG -->
+                <div class="dock-panel" id="panel-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>
+                  <div class="sim-grid" role="group" aria-label="Bật tắt hiệu ứng mô phỏng hoạt động">
+                    <label class="sim-switch" style="--sc: #38bdf8">
+                      <input type="checkbox" data-sim-key="rain">
+                      <span class="sim-track"><span class="sim-thumb"></span></span>
+                      <span class="sim-meta">
+                        <strong>Mưa tự động</strong>
+                        <small>Hạt mưa rơi &amp; cảm biến</small>
+                      </span>
+                    </label>
+
+                    <label class="sim-switch" style="--sc: #a3e635">
+                      <input type="checkbox" data-sim-key="roofOpen" checked>
+                      <span class="sim-track"><span class="sim-thumb"></span></span>
+                      <span class="sim-meta">
+                        <strong>Mái che Mở / Đóng</strong>
+                        <small>Trục vít me &amp; NEMA14</small>
+                      </span>
+                    </label>
+
+                    <label class="sim-switch" style="--sc: #2dd4bf">
+                      <input type="checkbox" data-sim-key="mist">
+                      <span class="sim-track"><span class="sim-thumb"></span></span>
+                      <span class="sim-meta">
+                        <strong>Phun sương</strong>
+                        <small>Bơm &amp; giàn béc đồng</small>
+                      </span>
+                    </label>
+
+                    <label class="sim-switch" style="--sc: #a78bfa">
+                      <input type="checkbox" data-sim-key="npkScan" checked>
+                      <span class="sim-track"><span class="sim-thumb"></span></span>
+                      <span class="sim-meta">
+                        <strong>Quét quang NPK</strong>
+                        <small>3 bước sóng 470/625/890nm</small>
+                      </span>
+                    </label>
+
+                    <label class="sim-switch" style="--sc: #facc15">
+                      <input type="checkbox" data-sim-key="aiCamScan" checked>
+                      <span class="sim-track"><span class="sim-thumb"></span></span>
+                      <span class="sim-meta">
+                        <strong>Quét AI Camera</strong>
+                        <small>Phát hiện sâu bệnh OV5640</small>
+                      </span>
+                    </label>
+
+                    <label class="sim-switch" style="--sc: #fb7185">
+                      <input type="checkbox" data-sim-key="voiceActive" checked>
+                      <span class="sim-track"><span class="sim-thumb"></span></span>
+                      <span class="sim-meta">
+                        <strong>Trợ lý "Hey Coconut"</strong>
+                        <small>Sóng âm ST7789 &amp; I2S</small>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANE PHẢI: INSPECTOR CHI TIẾT -->
+        <aside class="studio-pane studio-right glass" id="studio-right" aria-label="Bảng thông số chi tiết linh kiện">
+          <div class="pane-head">
+            <div>
+              <h3 id="inspector-heading">Bảng thông số</h3>
+              <small id="inspector-subheading">Chọn 1 linh kiện hoặc phân hệ</small>
+            </div>
+            <button type="button" class="icon-btn icon-btn-sm drawer-close" data-close-drawers aria-label="Đóng bảng thông số">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="inspector-scroll" id="inspector-content"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 3. KIẾN TRÚC 7 PHÂN HỆ ==================== -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Kiến trúc phần cứng &amp; giao thức</span>
+          <h2>7 Phân hệ liên kết đồng bộ</h2>
+          <p>Mỗi phân hệ đảm nhận một nhiệm vụ độc lập, kết nối xuyên suốt qua MQTT EMQX, UDP 4210, WebSocket Relay, I2C/I2S/ADC và đồng bộ Google Apps Script.</p>
+        </div>
+
+        <div class="arch-grid" id="architecture-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. THƯ VIỆN SƠ ĐỒ & PCB 7x9 ==================== -->
+    <section id="schematics" class="section">
+      <div class="container">
+        <div class="section-head section-head-split">
+          <div>
+            <span class="eyebrow">Tài liệu kỹ thuật gốc</span>
+            <h2>Sơ đồ nguyên lý &amp; Mạch PCB 7×9</h2>
+            <p>Ảnh chụp 3D mạch thực tế, sơ đồ đấu dây nguồn/tín hiệu và bản vẽ PCB quang phổ NPK có thể phóng to chi tiết.</p>
+          </div>
+          <div class="schematic-actions">
+            <a class="btn btn-primary btn-sm" id="btn-download-pdf" href="./assets/pcb-7x9-npk.pdf" target="_blank" rel="noopener noreferrer" download>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Tải PCB_7x9_NPK.pdf</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="filter-bar" id="schematic-filters" role="group" aria-label="Lọc sơ đồ theo nhóm"></div>
+        <div class="schematic-grid" id="schematic-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. DỰ TOÁN CHI PHÍ (BOM) ==================== -->
+    <section id="bom" class="section">
+      <div class="container">
+        <div class="section-head section-head-split">
+          <div>
+            <span class="eyebrow">Bóc tách vật tư &amp; kinh phí</span>
+            <h2>Bảng Dự Toán Chi Phí (BOM) Tương Tác</h2>
+            <p>Chỉnh sửa trực tiếp <strong>Số lượng</strong> và <strong>Đơn giá (VNĐ)</strong> ngay tại bảng hoặc trong Inspector 3D — mọi thay đổi tự động đồng bộ 2 chiều và lưu trong trình duyệt.</p>
+          </div>
+          <div class="bom-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-export-csv">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <path d="M12 18v-6M9 15l3 3 3-3"/>
+              </svg>
+              <span>Xuất CSV (Excel UTF-8)</span>
+            </button>
+            <button type="button" class="btn btn-glass btn-sm" id="btn-reset-bom">Khôi phục giá gốc</button>
+          </div>
+        </div>
+
+        <div class="info-note glass">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+          </svg>
+          <span><strong>Lưu ý:</strong> Đơn giá mặc định là <em>giá tham khảo ước tính trên thị trường linh kiện điện tử Việt Nam</em>. Nhóm có thể chỉnh sửa trực tiếp để khớp hóa đơn thực tế trước khi in/xuất CSV nộp báo cáo.</span>
+        </div>
+
+        <div class="bom-controls">
+          <div class="filter-bar" id="bom-filters" role="group" aria-label="Lọc linh kiện theo phân hệ"></div>
+          <div class="search-box bom-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m20 20-3.5-3.5"/>
+            </svg>
+            <input type="search" id="bom-search" placeholder="Tìm tên linh kiện, mã mạch..." aria-label="Tìm kiếm trong bảng dự toán BOM">
+          </div>
+        </div>
+
+        <div class="bom-subtotals" id="bom-subtotals" aria-label="Tạm tính từng phân hệ"></div>
+
+        <div class="table-wrap glass">
+          <table class="bom-table" id="bom-table">
+            <thead>
+              <tr>
+                <th class="col-idx">#</th>
+                <th>Linh kiện &amp; Mã kỹ thuật</th>
+                <th>Phân hệ</th>
+                <th class="col-num">SL</th>
+                <th class="col-num">Đơn giá (VNĐ)</th>
+                <th class="col-num">Thành tiền (VNĐ)</th>
+                <th class="col-act">3D</th>
+              </tr>
+            </thead>
+            <tbody id="bom-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="bom-grand-bar glass" id="bom-grand-bar">
+          <div>
+            <span class="eyebrow">Tổng dự toán toàn hệ thống</span>
+            <small id="bom-visible-count">Đang hiển thị 34 / 34 linh kiện</small>
+          </div>
+          <div class="grand-figures">
+            <span class="grand-filtered" id="bom-filtered-total" hidden></span>
+            <strong class="grand-total" id="bom-grand-total">0 ₫</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. NHÓM NGHIÊN CỨU & FOOTER ==================== -->
+    <section id="team" class="section team-section">
+      <div class="container">
+        <div class="team-banner glass">
+          <div class="team-banner-copy">
+            <span class="eyebrow" id="team-school">Trường THPT Vinh Xuân</span>
+            <h2 id="team-group">Nhóm 2 – Lớp 12B6</h2>
+            <p id="team-year">Năm học 2026 – 2027 • Dự án nghiên cứu khoa học kỹ thuật hệ thống Khu Vườn Thông Minh IoT/AI</p>
+          </div>
+          <div class="team-banner-links">
+            <a id="footer-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+              <span>Mở Dashboard Giám Sát Thực Tế</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+            </a>
+            <span class="local-note" id="local-dashboard-note">Giao diện local: <code>Web/index.html</code></span>
+          </div>
+        </div>
+
+        <div class="members-grid" id="members-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>Khu Vườn Thông Minh • 3D Lab</strong>
+        <span>© 2026–2027 Nhóm 2 – Lớp 12B6, Trường THPT Vinh Xuân</span>
+      </div>
+      <div class="compliance-strip" aria-label="Tiêu chuẩn chất lượng NDHQ Digital Lab">
+        <span class="comp-pill">Performance • Eco Ready</span>
+        <span class="comp-pill">Accessibility • WCAG AA</span>
+        <span class="comp-pill">Modular ES6</span>
+        <span class="comp-pill">Reduced Motion</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal cho Sơ đồ & PCB -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
+    <div class="lightbox-backdrop" data-lb-close></div>
+    <div class="lightbox-dialog glass">
+      <div class="lightbox-head">
+        <div>
+          <span class="chip chip-emerald" id="lb-category">PCB NPK</span>
+          <h3 id="lb-title">Sơ đồ</h3>
+        </div>
+        <div class="lightbox-tools">
+          <button type="button" class="icon-btn icon-btn-sm" id="lb-zoom" title="Phóng to / Thu nhỏ ảnh" aria-label="Phóng to hoặc thu nhỏ ảnh" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
+          </button>
+          <a class="icon-btn icon-btn-sm" id="lb-open-raw" href="#" target="_blank" rel="noopener noreferrer" title="Mở ảnh gốc" aria-label="Mở ảnh gốc trong tab mới">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </a>
+          <button type="button" class="icon-btn icon-btn-sm" data-lb-close aria-label="Đóng hộp xem ảnh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="lightbox-stage" id="lb-stage">
+        <button type="button" class="lb-nav lb-prev" id="lb-prev" aria-label="Ảnh trước">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="lb-img-wrap" id="lb-img-wrap">
+          <img id="lb-img" src="" alt="">
+        </div>
+        <button type="button" class="lb-nav lb-next" id="lb-next" aria-label="Ảnh tiếp theo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <div class="lightbox-foot">
+        <p id="lb-caption"></p>
+        <ul class="lb-highlights" id="lb-highlights"></ul>
+        <span class="lb-counter" id="lb-counter">1 / 1</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
