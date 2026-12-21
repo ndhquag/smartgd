@@ -297,14 +297,14 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     // Tray back wall (low rim Y:0..0.22 — open pass-through cutout directly above!)
     addBox(g, bayW - 0.02, 0.18, wallT, M.absWhite, [bayCX - 0.01, 0.13, boxZ0 + wallT / 2]);
 
-    // Inside lower catch tray (authentic details visible straight through the open gap!):
-    // - Small flat light-grey liner panel resting on left side of tray
-    addBox(g, 0.68, 0.014, 0.40, M.absOffWhite, [bayLeft + 0.44, 0.082, -0.34], [0, 0.04, 0]);
-    // - Small brown cardboard cap/riser block in middle of tray
-    addCyl(g, 0.095, 0.105, 0.09, 14, M.cardboard, [bayCX - 0.06, 0.12, 0.08]);
-    addBox(g, 0.28, 0.014, 0.18, M.cardboard, [bayCX - 0.04, 0.17, 0.08], [0.06, 0.24, -0.05]);
-    // - Subtle sand/soil dust patch inside tray
-    addMesh(g, new THREE.PlaneGeometry(0.62, 0.56), M.soilRoots, [bayCX + 0.42, 0.077, 0.26], [-Math.PI / 2, 0, 0.2], { receiveShadow: true, castShadow: false });
+    // Inside lower catch tray (clean clearances above floor top Y=0.074 -> zero z-fighting!):
+    // - Small flat light-grey liner panel resting on left side of tray (bottom Y=0.081)
+    addBox(g, 0.68, 0.014, 0.40, M.absOffWhite, [bayLeft + 0.44, 0.088, -0.34], [0, 0.04, 0]);
+    // - Small brown cardboard cap/riser block in middle of tray (bottom Y=0.090)
+    addCyl(g, 0.095, 0.105, 0.09, 14, M.cardboard, [bayCX - 0.06, 0.135, 0.08]);
+    addBox(g, 0.28, 0.014, 0.18, M.cardboard, [bayCX - 0.04, 0.187, 0.08], [0.06, 0.24, -0.05]);
+    // - Subtle sand/soil dust patch inside tray (lifted cleanly to Y=0.086 with polygonOffset)
+    addBox(g, 0.60, 0.008, 0.54, M.soilRoots, [bayCX + 0.42, 0.086, 0.26], [0, 0.2, 0], { receiveShadow: true, castShadow: false });
 
     // Slim rear-right corner support strut connecting lower tray -> cantilevered upper deck
     // ONLY 0.10 wide at far rear-right edge so front, back, AND right sides stay WIDE OPEN!
@@ -316,9 +316,12 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     addBox(g, bayW, 0.42, wallT, M.absWhite, [bayCX, 0.81, boxZ1 - wallT / 2]);
     // Stepped outward front molding block in middle (just like media_1797858466929_fbdaba1a.jpg)
     addBox(g, 0.72, 0.34, 0.06, M.absWhite, [bayCX - 0.08, 0.80, boxZ1 + 0.02]);
-    // Short chrome drain/mist spout protruding downward under upper front lip into open gap!
-    addCyl(g, 0.026, 0.026, 0.22, 12, M.steel, [bayCX + 0.16, 0.54, boxZ1 + 0.06], [0.45, 0, 0]);
-    addCyl(g, 0.018, 0.018, 0.24, 10, M.darkMetal, [bayCX + 0.16, 0.54, boxZ1 + 0.06], [0.45, 0, 0]);
+    // Neat mounted flange plate & grommet on underside of upper front skirt for chrome drain/mist spout
+    addBox(g, 0.14, 0.024, 0.09, M.darkMetal, [bayCX + 0.16, deckBotY + 0.002, boxZ1 - 0.025]);
+    addCyl(g, 0.036, 0.036, 0.036, 12, M.rubberBlack, [bayCX + 0.16, deckBotY - 0.014, boxZ1 - 0.025]);
+    // Short chrome drain/mist spout exiting cleanly downward from rubber grommet into open gap
+    addCyl(g, 0.022, 0.022, 0.14, 12, M.steel, [bayCX + 0.16, deckBotY - 0.095, boxZ1 - 0.025]);
+    addCyl(g, 0.014, 0.014, 0.155, 10, M.darkMetal, [bayCX + 0.16, deckBotY - 0.095, boxZ1 - 0.025]);
 
     // Back cantilevered skirt (Y: 0.60..1.02) — HUGE rectangular pass-through hole directly underneath!
     addBox(g, bayW, 0.42, wallT, M.absWhite, [bayCX, 0.81, boxZ0 + wallT / 2]);
@@ -375,8 +378,8 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     addBox(fanBox, 0.010, 0.010, 0.27, M.steel, [0.172, 0, 0]);
     g.add(fanBox);
 
-    // Small side shelf at right edge of lower tray for clear PET water bottle
-    addBox(g, 0.40, 0.038, 0.42, M.absOffWhite, [bayRight + 0.22, 0.035, 0.08]);
+    // Small side shelf at rear-right edge of lower tray for clear PET water bottle (clear of AI Voice kiosk)
+    addBox(g, 0.40, 0.038, 0.42, M.absOffWhite, [bayRight + 0.22, 0.035, -0.06]);
 
     registerPart("garden-frame", "structure-soil", g, [0, -0.16, 0]);
   }
@@ -771,10 +774,10 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
   // 4. SUBSYSTEM: mist-system
   // =========================================================================
 
-  // 4a. mist-tank-pump (clear PET bottle reservoir sitting beside lower right tray!)
+  // 4a. mist-tank-pump (clear PET bottle reservoir sitting beside lower right tray, clear of kiosk)
   {
     const g = new THREE.Group();
-    g.position.set(bayRight + 0.22, 0.054, 0.08);
+    g.position.set(bayRight + 0.22, 0.054, -0.06);
     addCyl(g, 0.155, 0.155, 0.022, 22, M.glassClear, [0, 0.011, 0], [0, 0, 0], { noRaycast: true });
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.44, 24, 1, true), M.glassClear);
     body.position.y = 0.24;
@@ -973,16 +976,18 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("npk-ads1115", "npk-ec-probe", g, [0.22, 0.36, 0.28]);
   }
 
-  // 5g. npk-ec-ds18b20 (EC prongs seated in soil + stainless DS18B20 probe tip hanging visibly into open gap!)
+  // 5g. npk-ec-ds18b20 (EC prongs seated in soil + DS18B20 routed through rubber grommet cleanly into open gap!)
   {
     const g = new THREE.Group();
     g.position.set(0.56, 0.85, -0.08);
     addBox(g, 0.16, 0.065, 0.09, M.enclosureDark, [0, 0.04, 0]);
     addCyl(g, 0.010, 0.007, 0.24, 10, M.steel, [-0.044, -0.09, 0]);
     addCyl(g, 0.010, 0.007, 0.24, 10, M.steel, [-0.005, -0.09, 0]);
-    // Cable + DS18B20 waterproof stainless probe dangling visibly right inside the open middle gap!
-    addCable(g, [[0.04, 0.02, 0.02], [0.06, -0.18, 0.12], [-0.06, -0.44, 0.16]], 0.007, M.rubberBlack);
-    addCyl(g, 0.016, 0.016, 0.18, 12, M.rfShield, [-0.08, -0.46, 0.16], [0.25, 0, -0.85]);
+    // Rubber pass-through grommet on underside of soil shelf (local Y = -0.25)
+    addCyl(g, 0.024, 0.024, 0.032, 12, M.rubberBlack, [0.04, -0.25, 0.05]);
+    // Cable drops cleanly straight through grommet into open gap with clear air gap above catch tray
+    addCable(g, [[0.04, 0.02, 0.02], [0.04, -0.25, 0.05], [0.04, -0.34, 0.09], [0.02, -0.41, 0.11]], 0.007, M.rubberBlack);
+    addCyl(g, 0.015, 0.015, 0.12, 12, M.rfShield, [0.02, -0.46, 0.11], [0.08, 0, 0]);
     registerPart("npk-ec-ds18b20", "npk-ec-probe", g, [0.32, 0.16, 0.16]);
   }
 
@@ -1053,10 +1058,10 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
   }
 
   // =========================================================================
-  // 7. SUBSYSTEM: ai-voice ("Hey Coconut" kiosk resting beside front-right)
+  // 7. SUBSYSTEM: ai-voice ("Hey Coconut" kiosk resting clearly beside front-right)
   // =========================================================================
-  const voicePos = new THREE.Vector3(1.74, 0.0, 0.86);
-  const voiceYaw = -0.38;
+  const voicePos = new THREE.Vector3(1.88, 0.0, 0.94);
+  const voiceYaw = -0.42;
 
   // 7a. voice-esp32s3-core
   {
@@ -1130,7 +1135,7 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     const rPos = new Float32Array(rainCount * 6);
     for (let i = 0; i < rainCount; i++) {
       const x = -1.6 + rng() * 3.3;
-      const y = 0.7 + rng() * 1.9;
+      const y = 1.4 + rng() * 1.3;
       const z = -1.0 + rng() * 2.0;
       anim.rainData.push({ x, y, z, speed: 3.1 + rng() * 1.2 });
       rPos[i * 6] = x; rPos[i * 6 + 1] = y; rPos[i * 6 + 2] = z;
@@ -1192,17 +1197,24 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
       if (rainOn) {
         const attr = anim.rainDrops.geometry.attributes.position;
         const arr = attr.array;
-        const sheetMinX = bayLeft - anim.roofProgress * 1.04;
-        const sheetMaxX = bayRight - anim.roofProgress * 1.04;
+        const sheetMinX = bayLeft - anim.roofProgress * 1.04 - 0.02;
+        const sheetMaxX = bayRight - anim.roofProgress * 1.04 + 0.02;
+        const streakLen = 0.16;
         for (let i = 0; i < anim.rainData.length; i++) {
           const d = anim.rainData[i];
           d.y -= d.speed * safeDt;
-          const onSheet = d.z > -0.76 && d.z < 0.76 && d.x > sheetMinX && d.x < sheetMaxX;
-          const onWood = d.z > -0.88 && d.z < 0.88 && d.x > elecLeft && d.x < elecRight;
-          const floorY = onSheet ? railY + 0.06 : onWood ? topY + 0.05 : 0.24;
-          if (d.y < floorY) d.y = 2.45 + (i % 7) * 0.07;
-          arr[i * 6] = d.x; arr[i * 6 + 1] = d.y; arr[i * 6 + 2] = d.z;
-          arr[i * 6 + 3] = d.x; arr[i * 6 + 4] = d.y - 0.16; arr[i * 6 + 5] = d.z;
+          const onSheet = d.z >= -0.82 && d.z <= 0.82 && d.x >= sheetMinX && d.x <= sheetMaxX;
+          const onWood = d.z >= -0.90 && d.z <= 0.90 && d.x >= elecLeft && d.x <= elecRight;
+          const inTray = d.z >= -0.88 && d.z <= 1.06 && d.x >= bayLeft && d.x <= bayRight;
+          const floorY = onSheet ? railY + 0.065 : onWood ? topY + 0.055 : inTray ? 0.09 : 0.02;
+          // Never allow drops inside covered footprint to spawn or pierce below canopy/wood lid!
+          if (d.y - streakLen < floorY) {
+            d.y = Math.max(floorY + 0.95, 2.25) + (i % 7) * 0.08;
+          }
+          const topVertY = d.y;
+          const botVertY = Math.max(d.y - streakLen, floorY);
+          arr[i * 6] = d.x; arr[i * 6 + 1] = topVertY; arr[i * 6 + 2] = d.z;
+          arr[i * 6 + 3] = d.x; arr[i * 6 + 4] = botVertY; arr[i * 6 + 5] = d.z;
         }
         attr.needsUpdate = true;
       }

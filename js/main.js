@@ -55,6 +55,7 @@ const state = {
 let engine = null;
 let fxCtl = null;
 let toastTimer = null;
+let lastFocusedBeforeLb = null;
 
 function loadBomOverrides() {
   try {
@@ -100,9 +101,9 @@ function showToast(msg) {
   el.className = "toast";
   el.textContent = msg;
   stack.appendChild(el);
-  while (stack.children.length > 3) stack.firstElementChild.remove();
+  while (stack.children.length > 2) stack.firstElementChild.remove();
   clearTimeout(toastTimer);
-  setTimeout(() => el.remove(), 2900);
+  setTimeout(() => el.remove(), 2600);
 }
 
 /* ==================== HERO & META ==================== */
@@ -162,7 +163,7 @@ function renderMetaAndHero() {
       }
       return `<li class="workflow-step glass">
         <span class="step-num">${esc(s.step || i + 1)}</span>
-        <h4>${esc(s.title || s.name || "")}</h4>
+        <h3>${esc(s.title || s.name || "")}</h3>
         <p>${esc(s.description || s.desc || s.detail || s.text || "")}</p>
       </li>`;
     }).join("");
@@ -217,7 +218,7 @@ function renderTree() {
         <span class="tree-dot"></span>
         <div class="tree-group-info">
           <strong>${esc(sub.shortName || sub.name)}</strong>
-          <small>${esc(sub.mcu || "")} • ${items.length} mục • ${fmtVnd(subTotal)}</small>
+          <small><span>${esc(sub.mcu || "")} • ${items.length} mục</span><span class="tree-group-price">${fmtVnd(subTotal)}</span></small>
         </div>
         <button type="button" class="tree-iso-btn" data-iso-sub="${esc(sub.id)}" title="Cô lập phân hệ ${esc(sub.shortName || sub.name)}" aria-label="Cô lập phân hệ ${esc(sub.shortName || sub.name)}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -502,16 +503,19 @@ function renderSchematics() {
 
   if (grid) {
     grid.innerHTML = state.filteredSchematics.map((s, idx) => `
-      <article class="sch-card glass" tabindex="0" role="button" data-open-lb="${idx}" aria-label="Xem phóng to: ${esc(s.title)}">
-        <div class="sch-thumb">
-          <img src="${esc(s.src)}" alt="${esc(s.title)}" loading="lazy">
-          <span class="sch-zoom-hint">Phóng to ⤢</span>
-        </div>
+      <article class="sch-card glass">
+        <button type="button" class="sch-thumb-btn" data-open-lb="${idx}" aria-label="Xem phóng to: ${esc(s.title)}">
+          <div class="sch-thumb">
+            <img src="${esc(s.src)}" alt="${esc(s.title)}" loading="lazy">
+            <span class="sch-zoom-hint" aria-hidden="true">Phóng to ⤢</span>
+          </div>
+        </button>
         <div class="sch-body">
           <span class="chip chip-emerald" style="align-self:flex-start">${esc(s.category || "Tài liệu")}</span>
           <h3>${esc(s.title)}</h3>
           <p>${esc(s.caption || "")}</p>
           ${Array.isArray(s.highlights) && s.highlights.length ? `<div class="sch-tags">${s.highlights.slice(0, 3).map((h) => `<span class="proto-pill">${esc(h)}</span>`).join("")}</div>` : ""}
+          <button type="button" class="btn btn-glass btn-sm sch-open-btn" data-open-lb="${idx}">Xem chi tiết</button>
         </div>
       </article>`).join("");
   }
@@ -519,13 +523,17 @@ function renderSchematics() {
 
 function openLightbox(idx) {
   if (!state.filteredSchematics.length) return;
+  const lb = document.getElementById("lightbox");
+  if (!lb) return;
+  const wasClosed = lb.hidden;
+  if (wasClosed) lastFocusedBeforeLb = document.activeElement;
+
   state.lightboxIndex = (idx + state.filteredSchematics.length) % state.filteredSchematics.length;
   const item = state.filteredSchematics[state.lightboxIndex];
-  const lb = document.getElementById("lightbox");
-  if (!lb || !item) return;
+  if (!item) return;
 
   document.getElementById("lb-category").textContent = item.category || "Tài liệu";
-  document.getElementById("lb-title").textContent = item.title || "";
+  document.getElementById("lb-title").textContent = item.title || "Chi tiết sơ đồ";
   const img = document.getElementById("lb-img");
   img.src = item.src;
   img.alt = item.title || "";
@@ -537,6 +545,9 @@ function openLightbox(idx) {
   document.getElementById("lb-zoom").setAttribute("aria-pressed", "false");
   lb.hidden = false;
   document.body.style.overflow = "hidden";
+  if (wasClosed) {
+    requestAnimationFrame(() => document.getElementById("lb-close-btn")?.focus());
+  }
 }
 
 function closeLightbox() {
@@ -544,6 +555,10 @@ function closeLightbox() {
   if (!lb || lb.hidden) return;
   lb.hidden = true;
   document.body.style.overflow = "";
+  if (lastFocusedBeforeLb && typeof lastFocusedBeforeLb.focus === "function") {
+    lastFocusedBeforeLb.focus();
+  }
+  lastFocusedBeforeLb = null;
 }
 
 /* ==================== BOM TABLE ==================== */
@@ -942,9 +957,14 @@ function bindEvents() {
   document.getElementById("btn-toggle-inspector")?.addEventListener("click", () => toggleDrawer("right"));
   document.getElementById("drawer-scrim")?.addEventListener("click", closeDrawers);
   document.querySelectorAll("[data-close-drawers]").forEach((b) => b.addEventListener("click", closeDrawers));
-  document.getElementById("btn-studio-fullscreen")?.addEventListener("click", () => {
+  document.getElementById("btn-studio-fullscreen")?.addEventListener("click", (e) => {
     const shell = document.getElementById("studio-shell");
-    shell?.classList.toggle("is-fullscreen");
+    const isFs = Boolean(shell?.classList.toggle("is-fullscreen"));
+    const btn = e.currentTarget;
+    btn.setAttribute("aria-pressed", String(isFs));
+    btn.setAttribute("aria-label", isFs ? "Thoát toàn màn hình Studio 3D" : "Toàn màn hình Studio 3D");
+    const lbl = document.getElementById("fs-label");
+    if (lbl) lbl.textContent = isFs ? "Thoát" : "Phóng to";
   });
 
   // Tree search & expand/collapse
@@ -1176,18 +1196,42 @@ function bindEvents() {
     showToast("Đã khôi phục toàn bộ giá gốc tham khảo");
   });
 
-  // Global keyboard shortcuts
+  // Global keyboard shortcuts + Lightbox focus trap
   document.addEventListener("keydown", (e) => {
-    const lbOpen = !document.getElementById("lightbox")?.hidden;
+    const lb = document.getElementById("lightbox");
+    const lbOpen = lb && !lb.hidden;
     if (e.key === "Escape") {
       if (lbOpen) closeLightbox();
       closeDrawers();
-      document.getElementById("studio-shell")?.classList.remove("is-fullscreen");
+      const shell = document.getElementById("studio-shell");
+      if (shell?.classList.contains("is-fullscreen")) {
+        shell.classList.remove("is-fullscreen");
+        const fsBtn = document.getElementById("btn-studio-fullscreen");
+        fsBtn?.setAttribute("aria-pressed", "false");
+        fsBtn?.setAttribute("aria-label", "Toàn màn hình Studio 3D");
+        const lbl = document.getElementById("fs-label");
+        if (lbl) lbl.textContent = "Phóng to";
+      }
       return;
     }
     if (lbOpen) {
-      if (e.key === "ArrowLeft") openLightbox(state.lightboxIndex - 1);
-      if (e.key === "ArrowRight") openLightbox(state.lightboxIndex + 1);
+      if (e.key === "ArrowLeft") { openLightbox(state.lightboxIndex - 1); return; }
+      if (e.key === "ArrowRight") { openLightbox(state.lightboxIndex + 1); return; }
+      if (e.key === "Tab") {
+        const focusables = [...lb.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+          .filter((el) => el.offsetParent !== null);
+        if (focusables.length) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault(); last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault(); first.focus();
+          } else if (!lb.contains(document.activeElement)) {
+            e.preventDefault(); first.focus();
+          }
+        }
+      }
       return;
     }
     const tag = document.activeElement?.tagName;

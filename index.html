@@ -76,9 +76,9 @@
           <span class="eco-label">Eco</span>
         </button>
 
-        <a class="btn btn-primary btn-sm header-cta" id="header-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn-primary btn-sm header-cta" id="header-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" target="_blank" rel="noopener noreferrer" aria-label="Live Dashboard (mở tab mới)">
           <span class="live-dot" aria-hidden="true"></span>
-          <span>Live Dashboard</span>
+          <span class="cta-text">Live Dashboard</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 17 17 7M7 7h10v10"/>
           </svg>
@@ -248,12 +248,6 @@
             </svg>
             <span>Thông số</span>
           </button>
-
-          <button type="button" class="icon-btn" id="btn-studio-fullscreen" title="Phóng to toàn màn hình Studio" aria-label="Toàn màn hình Studio 3D">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
-            </svg>
-          </button>
         </div>
       </div>
 
@@ -303,6 +297,12 @@
                     <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
                   </svg>
                   <span>Đặt lại góc</span>
+                </button>
+                <button type="button" class="mode-pill mode-pill-fs" id="btn-studio-fullscreen" title="Phóng to / Thoát toàn màn hình Studio" aria-label="Toàn màn hình Studio 3D" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                  </svg>
+                  <span id="fs-label">Phóng to</span>
                 </button>
               </div>
               <span class="vp-hint">Kéo để xoay • Cuộn để zoom • Nhấn linh kiện để soi</span>
@@ -481,8 +481,8 @@
                 <!-- TAB 3: MÔ PHỎNG HOẠT ĐỘNG -->
                 <div class="dock-panel" id="panel-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>
                   <div class="sim-grid" role="group" aria-label="Bật tắt hiệu ứng mô phỏng hoạt động">
-                    <label class="sim-switch" style="--sc: #38bdf8">
-                      <input type="checkbox" data-sim-key="rain">
+                    <label class="sim-switch" style="--sc: #38bdf8" for="sim-rain">
+                      <input type="checkbox" id="sim-rain" data-sim-key="rain" aria-label="Bật hoặc tắt mô phỏng mưa tự động">
                       <span class="sim-track"><span class="sim-thumb"></span></span>
                       <span class="sim-meta">
                         <strong>Mưa tự động</strong>
@@ -490,8 +490,8 @@
                       </span>
                     </label>
 
-                    <label class="sim-switch" style="--sc: #a3e635">
-                      <input type="checkbox" data-sim-key="roofOpen" checked>
+                    <label class="sim-switch" style="--sc: #a3e635" for="sim-roof">
+                      <input type="checkbox" id="sim-roof" data-sim-key="roofOpen" checked aria-label="Mở hoặc đóng mái che tự động NEMA14">
                       <span class="sim-track"><span class="sim-thumb"></span></span>
                       <span class="sim-meta">
                         <strong>Mái che Mở / Đóng</strong>
@@ -499,8 +499,8 @@
                       </span>
                     </label>
 
-                    <label class="sim-switch" style="--sc: #2dd4bf">
-                      <input type="checkbox" data-sim-key="mist">
+                    <label class="sim-switch" style="--sc: #2dd4bf" for="sim-mist">
+                      <input type="checkbox" id="sim-mist" data-sim-key="mist" aria-label="Bật hoặc tắt mô phỏng phun sương">
                       <span class="sim-track"><span class="sim-thumb"></span></span>
                       <span class="sim-meta">
                         <strong>Phun sương</strong>
@@ -508,8 +508,8 @@
                       </span>
                     </label>
 
-                    <label class="sim-switch" style="--sc: #a78bfa">
-                      <input type="checkbox" data-sim-key="npkScan" checked>
+                    <label class="sim-switch" style="--sc: #a78bfa" for="sim-npk">
+                      <input type="checkbox" id="sim-npk" data-sim-key="npkScan" checked aria-label="Bật hoặc tắt quét quang phổ NPK 3 bước sóng">
                       <span class="sim-track"><span class="sim-thumb"></span></span>
                       <span class="sim-meta">
                         <strong>Quét quang NPK</strong>
@@ -517,8 +517,8 @@
                       </span>
                     </label>
 
-                    <label class="sim-switch" style="--sc: #facc15">
-                      <input type="checkbox" data-sim-key="aiCamScan" checked>
+                    <label class="sim-switch" style="--sc: #facc15" for="sim-aicam">
+                      <input type="checkbox" id="sim-aicam" data-sim-key="aiCamScan" checked aria-label="Bật hoặc tắt quét AI Camera sâu bệnh OV5640">
                       <span class="sim-track"><span class="sim-thumb"></span></span>
                       <span class="sim-meta">
                         <strong>Quét AI Camera</strong>
@@ -526,8 +526,8 @@
                       </span>
                     </label>
 
-                    <label class="sim-switch" style="--sc: #fb7185">
-                      <input type="checkbox" data-sim-key="voiceActive" checked>
+                    <label class="sim-switch" style="--sc: #fb7185" for="sim-voice">
+                      <input type="checkbox" id="sim-voice" data-sim-key="voiceActive" checked aria-label="Bật hoặc tắt mô phỏng trợ lý Hey Coconut">
                       <span class="sim-track"><span class="sim-thumb"></span></span>
                       <span class="sim-meta">
                         <strong>Trợ lý "Hey Coconut"</strong>
@@ -638,6 +638,7 @@
 
         <div class="bom-subtotals" id="bom-subtotals" aria-label="Tạm tính từng phân hệ"></div>
 
+        <div class="bom-table-hint" aria-hidden="true">Thẻ dọc tối ưu cho di động • Chỉnh SL &amp; Đơn giá trực tiếp</div>
         <div class="table-wrap glass">
           <table class="bom-table" id="bom-table">
             <thead>
@@ -710,19 +711,19 @@
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
     <div class="lightbox-backdrop" data-lb-close></div>
     <div class="lightbox-dialog glass">
-      <div class="lightbox-head">
+        <div class="lightbox-head">
         <div>
           <span class="chip chip-emerald" id="lb-category">PCB NPK</span>
-          <h3 id="lb-title">Sơ đồ</h3>
+          <h3 id="lb-title">Chi tiết sơ đồ</h3>
         </div>
         <div class="lightbox-tools">
-          <button type="button" class="icon-btn icon-btn-sm" id="lb-zoom" title="Phóng to / Thu nhỏ ảnh" aria-label="Phóng to hoặc thu nhỏ ảnh" aria-pressed="false">
+          <button type="button" class="icon-btn lb-tool-btn" id="lb-zoom" title="Phóng to / Thu nhỏ ảnh" aria-label="Phóng to hoặc thu nhỏ ảnh" aria-pressed="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
           </button>
-          <a class="icon-btn icon-btn-sm" id="lb-open-raw" href="#" target="_blank" rel="noopener noreferrer" title="Mở ảnh gốc" aria-label="Mở ảnh gốc trong tab mới">
+          <a class="icon-btn lb-tool-btn" id="lb-open-raw" href="#" target="_blank" rel="noopener noreferrer" title="Mở ảnh gốc" aria-label="Mở ảnh gốc trong tab mới">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>
           </a>
-          <button type="button" class="icon-btn icon-btn-sm" data-lb-close aria-label="Đóng hộp xem ảnh">
+          <button type="button" class="icon-btn lb-tool-btn" id="lb-close-btn" data-lb-close aria-label="Đóng hộp xem ảnh">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
