@@ -197,6 +197,8 @@ export class Garden3DEngine {
     this.ghostMaterial = null;
     this.selectBracket = null;
     this.hoverBracket = null;
+    this._selectBracketDirty = false;
+    this._hoverBracketDirty = false;
 
     // Simulation state
     this.simState = {
@@ -207,6 +209,7 @@ export class Garden3DEngine {
       aiCamScan: true,
       voiceActive: false,
     };
+    this._roofShadowUntil = 0;
 
     // Camera fly-to tween
     this.camTween = null;
@@ -223,7 +226,15 @@ export class Garden3DEngine {
     this._tmpCenter = new THREE.Vector3();
     this._tmpSphere = new THREE.Sphere();
     this._pointerDownPos = { x: 0, y: 0 };
-    this._lastHoverEmit = 0;
+    this._isPointerDragging = false;
+    this._activePointerId = null;
+    this._resettingControls = false;
+    this._hoverPending = { clientX: 0, clientY: 0, dirty: false };
+    this._lastHoverPickTime = 0;
+    this._canvasRect = null;
+    this._canvasRectDirty = true;
+    this._shadowDirty = true;
+    this._lastShadowUpdate = 0;
 
     // Loop & telemetry
     this._rafId = 0;
@@ -242,7 +253,11 @@ export class Garden3DEngine {
     this._boundPointerMove = this._onPointerMove.bind(this);
     this._boundPointerDown = this._onPointerDown.bind(this);
     this._boundPointerUp = this._onPointerUp.bind(this);
+    this._boundPointerCancel = this._onPointerCancel.bind(this);
     this._boundPointerLeave = this._onPointerLeave.bind(this);
+    this._boundContextMenu = this._onContextMenu.bind(this);
+    this._boundWindowBlur = this._onWindowBlur.bind(this);
+    this._boundScroll = this._onScroll.bind(this);
     this._boundDblClick = this._onDoubleClick.bind(this);
     this._boundKeyDown = this._onKeyDown.bind(this);
     this._boundVisibilityChange = this._onVisibilityChange.bind(this);
@@ -267,6 +282,8 @@ export class Garden3DEngine {
     this.renderer.localClippingEnabled = true;
     this.renderer.shadowMap.enabled = !this.ecoMode;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -302,14 +319,21 @@ export class Garden3DEngine {
     this.camera = new THREE.PerspectiveCamera(40, width / height, 0.08, 120);
     this.camera.position.copy(this.defaultCamPos);
 
-    // Controls
+    // Controls (strict press-hold-drag orbit with snappy damping)
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.065;
+    this.controls.dampingFactor = 0.16;
+    this.controls.rotateSpeed = 0.85;
+    this.controls.zoomSpeed = 0.9;
     this.controls.screenSpacePanning = true;
     this.controls.minDistance = 0.65;
     this.controls.maxDistance = 24;
     this.controls.maxPolarAngle = Math.PI * 0.96; // permit peeking underneath cutaways
+    this.controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN,
+    };
     this.controls.target.copy(this.defaultTarget);
     this.controls.addEventListener("start", this._boundControlsStart);
     this.controls.addEventListener("change", this._boundControlsChange);
@@ -370,6 +394,8 @@ export class Garden3DEngine {
     }
 
     // Bind events & observers
+    this._canvasRect = canvas.getBoundingClientRect();
+    this._canvasRectDirty = false;
     this._bindEvents(canvas);
 
     // Start loop
@@ -387,7 +413,7 @@ export class Garden3DEngine {
 
   _getTargetPixelRatio() {
     if (this.ecoMode) return 1;
-    return Math.min(window.devicePixelRatio || 1, 2);
+    return Math.min(window.devicePixelRatio || 1, 1.5);
   }
 
   _setupLighting() {
@@ -400,7 +426,7 @@ export class Garden3DEngine {
     const key = new THREE.DirectionalLight(0xfff3dc, 2.25);
     key.position.set(5.4, 8.8, 6.0);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.near = 1;
     key.shadow.camera.far = 26;
     const d = 5.4;
@@ -864,6 +890,7 @@ export class Garden3DEngine {
       }
     });
 
+    this._shadowDirty = true;
     this._needsImmediateRender = true;
   }
 
@@ -1069,12 +1096,51 @@ export class Garden3DEngine {
 
   // ---- Raycasting with active clipping-plane filter ----
 
+  _getCanvasRect() {
+    const canvas = this.renderer?.domElement;
+    if (!canvas) return null;
+    if (this._canvasRectDirty || !this._canvasRect) {
+      this._canvasRect = canvas.getBoundingClientRect();
+      this._canvasRectDirty = false;
+    }
+    return this._canvasRect;
+  }
+
+  _endDragging(resetControls = false) {
+    const wasDragging = this._isPointerDragging;
+    const prevPointerId = this._activePointerId;
+    this._isPointerDragging = false;
+    this._activePointerId = null;
+
+    const canvas = this.renderer?.domElement;
+    if (canvas) {
+      canvas.style.cursor = this.hoveredPartId ? "pointer" : "grab";
+    }
+
+    if (resetControls && this.controls && !this._resettingControls) {
+      this._resettingControls = true;
+      try {
+        // Force OrbitControls to detach its internal pointermove listener and reset STATE -> NONE
+        this.controls.enabled = false;
+        if (canvas && prevPointerId !== null && typeof PointerEvent === "function") {
+          canvas.dispatchEvent(
+            new PointerEvent("pointerup", { pointerId: prevPointerId, bubbles: false })
+          );
+        }
+        this.controls.enabled = true;
+      } finally {
+        this._resettingControls = false;
+      }
+    }
+    return wasDragging;
+  }
+
   _pickPartAtClientPos(clientX, clientY) {
     const canvas = this.renderer?.domElement;
     if (!canvas || !this.camera || this.raycastTargets.length === 0) return null;
 
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
+    const rect = this._getCanvasRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return null;
 
     this._pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     this._pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -1125,8 +1191,15 @@ export class Garden3DEngine {
     canvas.addEventListener("pointermove", this._boundPointerMove, { passive: true });
     canvas.addEventListener("pointerdown", this._boundPointerDown, { passive: true });
     canvas.addEventListener("pointerup", this._boundPointerUp, { passive: true });
+    canvas.addEventListener("pointercancel", this._boundPointerCancel, { passive: true });
+    canvas.addEventListener("lostpointercapture", this._boundPointerCancel, { passive: true });
     canvas.addEventListener("pointerleave", this._boundPointerLeave, { passive: true });
+    canvas.addEventListener("contextmenu", this._boundContextMenu);
     canvas.addEventListener("dblclick", this._boundDblClick);
+    window.addEventListener("pointerup", this._boundPointerUp, { passive: true });
+    window.addEventListener("pointercancel", this._boundPointerCancel, { passive: true });
+    window.addEventListener("blur", this._boundWindowBlur);
+    window.addEventListener("scroll", this._boundScroll, { passive: true });
     window.addEventListener("keydown", this._boundKeyDown);
     document.addEventListener("visibilitychange", this._boundVisibilityChange);
 
@@ -1161,6 +1234,7 @@ export class Garden3DEngine {
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(this._getTargetPixelRatio());
     this.renderer.setSize(width, height, false);
+    this._canvasRectDirty = true;
     this._needsImmediateRender = true;
     if (!this.isPaused) {
       this._renderNow();
@@ -1169,50 +1243,63 @@ export class Garden3DEngine {
 
   _onPointerMove(ev) {
     if (this.disposed || this.isPaused) return;
-    const now = performance.now();
-    // Lightweight throttle on hover raycasting
-    if (now - this._lastHoverEmit < 28) return;
-    this._lastHoverEmit = now;
 
-    // Skip hover pick while dragging orbit controls
-    if (ev.buttons !== 0) return;
-
-    const hit = this._pickPartAtClientPos(ev.clientX, ev.clientY);
-    const canvas = this.renderer?.domElement;
-
-    if (hit) {
-      if (canvas) canvas.style.cursor = "pointer";
-      if (hit.partId !== this.hoveredPartId) {
-        this.hoveredPartId = hit.partId;
-        this._needsImmediateRender = true;
+    // Fail-safe stuck-drag guard: mouse hover with zero buttons pressed must NEVER rotate!
+    if (ev.pointerType === "mouse" && ev.buttons === 0) {
+      if (this._isPointerDragging) {
+        this._endDragging(true);
       }
-      this.callbacks.onPartHover(hit.partId, hit.screenPos);
-    } else {
-      if (canvas) canvas.style.cursor = "grab";
-      if (this.hoveredPartId !== null) {
-        this.hoveredPartId = null;
-        this._needsImmediateRender = true;
-        this.callbacks.onPartHover(null, null);
-      }
+      // Queue deferred hover raycast (never run synchronously inside pointermove!)
+      this._hoverPending.clientX = ev.clientX;
+      this._hoverPending.clientY = ev.clientY;
+      this._hoverPending.dirty = true;
+      return;
     }
+
+    // While dragging or holding any mouse button, suppress hover picking completely
+    this._hoverPending.dirty = false;
   }
 
   _onPointerDown(ev) {
+    if (this.disposed) return;
     this._pointerDownPos.x = ev.clientX;
     this._pointerDownPos.y = ev.clientY;
+    this._isPointerDragging = true;
+    this._activePointerId = ev.pointerId ?? null;
+    this._hoverPending.dirty = false;
+
+    // Immediately clear hover state/bracket for zero overhead during drag
+    if (this.hoveredPartId !== null) {
+      this.hoveredPartId = null;
+      this._hoverBracketDirty = true;
+      if (this.hoverBracket) this.hoverBracket.visible = false;
+      this.callbacks.onPartHover(null, null);
+    }
+
     const canvas = this.renderer?.domElement;
     if (canvas && ev.button === 0) canvas.style.cursor = "grabbing";
   }
 
   _onPointerUp(ev) {
-    if (this.disposed) return;
+    if (this.disposed || this._resettingControls) return;
+    if (
+      this._activePointerId !== null &&
+      ev.pointerId !== undefined &&
+      ev.pointerId !== this._activePointerId
+    ) {
+      return;
+    }
+
+    const wasDragging = this._endDragging(false);
+    if (!wasDragging) return;
+
     const canvas = this.renderer?.domElement;
-    if (canvas) canvas.style.cursor = this.hoveredPartId ? "pointer" : "grab";
+    if (ev.target !== canvas || ev.button !== 0) return;
 
     // Only treat as a click if pointer moved < 6px
     const dx = ev.clientX - this._pointerDownPos.x;
     const dy = ev.clientY - this._pointerDownPos.y;
-    if (dx * dx + dy * dy > 36 || ev.button !== 0) return;
+    if (dx * dx + dy * dy > 36) return;
 
     const hit = this._pickPartAtClientPos(ev.clientX, ev.clientY);
     if (hit) {
@@ -1221,9 +1308,31 @@ export class Garden3DEngine {
     }
   }
 
+  _onPointerCancel() {
+    this._hoverPending.dirty = false;
+    this._endDragging(true);
+  }
+
+  _onContextMenu() {
+    this._hoverPending.dirty = false;
+    this._endDragging(true);
+  }
+
+  _onWindowBlur() {
+    this._hoverPending.dirty = false;
+    this._endDragging(true);
+  }
+
+  _onScroll() {
+    this._canvasRectDirty = true;
+  }
+
   _onPointerLeave() {
+    this._hoverPending.dirty = false;
     if (this.hoveredPartId !== null) {
       this.hoveredPartId = null;
+      this._hoverBracketDirty = true;
+      if (this.hoverBracket) this.hoverBracket.visible = false;
       this._needsImmediateRender = true;
       this.callbacks.onPartHover(null, null);
     }
@@ -1256,7 +1365,7 @@ export class Garden3DEngine {
   }
 
   _onControlsStart() {
-    // Immediately respect user interaction and cancel camera fly-to
+    // Only allow drag cancel when user genuinely holds a pointer/wheel interaction
     this.camTween = null;
   }
 
@@ -1344,6 +1453,11 @@ export class Garden3DEngine {
     }
     const explodeChanged = prevSys !== this.currentSysExplode || prevSub !== this.currentSubExplode;
     this._applyExplodeTransforms(explodeChanged);
+    if (explodeChanged) {
+      this._selectBracketDirty = true;
+      this._hoverBracketDirty = true;
+      this._shadowDirty = true;
+    }
 
     // Update model procedural simulation (reduced-motion slows ambient animations nicely)
     if (typeof this.model?.updateSimulation === "function") {
@@ -1352,30 +1466,92 @@ export class Garden3DEngine {
       this.model.updateSimulation(simDt, simElapsed, this.simState);
     }
 
-    // Update selection & hover 3D brackets (track exploded parts seamlessly!)
-    if (this.selectedPartId || this.selectedSubsystemId) {
-      this._updateBracketTransform(this.selectBracket, this.selectedPartId, this.selectedSubsystemId, 0.04);
-      if (this.selectBracket && !this.prefersReducedMotion) {
-        this.selectBracket.material.opacity = 0.72 + Math.sin(this._elapsed * 4.2) * 0.24;
+    // Deferred hover raycast (at most every 90ms, never while dragging or tweening)
+    if (
+      this._hoverPending.dirty &&
+      !this._isPointerDragging &&
+      !this.camTween &&
+      now - this._lastHoverPickTime >= 90
+    ) {
+      this._hoverPending.dirty = false;
+      this._lastHoverPickTime = now;
+      const hit = this._pickPartAtClientPos(
+        this._hoverPending.clientX,
+        this._hoverPending.clientY
+      );
+      const canvas = this.renderer?.domElement;
+      if (hit) {
+        if (canvas) canvas.style.cursor = "pointer";
+        if (hit.partId !== this.hoveredPartId) {
+          this.hoveredPartId = hit.partId;
+          this._hoverBracketDirty = true;
+          this._needsImmediateRender = true;
+        }
+        this.callbacks.onPartHover(hit.partId, hit.screenPos);
+      } else {
+        if (canvas) canvas.style.cursor = "grab";
+        if (this.hoveredPartId !== null) {
+          this.hoveredPartId = null;
+          this._hoverBracketDirty = true;
+          this._needsImmediateRender = true;
+          this.callbacks.onPartHover(null, null);
+        }
       }
-    } else if (this.selectBracket) {
-      this.selectBracket.visible = false;
     }
 
-    if (this.hoveredPartId && this.hoveredPartId !== this.selectedPartId) {
-      this._updateBracketTransform(this.hoverBracket, this.hoveredPartId, null, 0.025);
-    } else if (this.hoverBracket) {
-      this.hoverBracket.visible = false;
+    // Recompute 3D bracket bounding boxes ONLY when dirty (never per-frame while orbiting!)
+    if (this._selectBracketDirty) {
+      this._selectBracketDirty = false;
+      if (this.selectedPartId || this.selectedSubsystemId) {
+        this._updateBracketTransform(
+          this.selectBracket,
+          this.selectedPartId,
+          this.selectedSubsystemId,
+          0.04
+        );
+      } else if (this.selectBracket) {
+        this.selectBracket.visible = false;
+      }
+    }
+    if (
+      !this._isPointerDragging &&
+      (this.selectedPartId || this.selectedSubsystemId) &&
+      this.selectBracket &&
+      !this.prefersReducedMotion
+    ) {
+      this.selectBracket.material.opacity = 0.72 + Math.sin(this._elapsed * 4.2) * 0.24;
     }
 
-    // Subtle laser helper pulse
-    if (this.showClipHelpers && !this.prefersReducedMotion) {
+    if (!this._isPointerDragging && this._hoverBracketDirty) {
+      this._hoverBracketDirty = false;
+      if (this.hoveredPartId && this.hoveredPartId !== this.selectedPartId) {
+        this._updateBracketTransform(this.hoverBracket, this.hoveredPartId, null, 0.025);
+      } else if (this.hoverBracket) {
+        this.hoverBracket.visible = false;
+      }
+    }
+
+    // Subtle laser helper pulse (skip while dragging)
+    if (!this._isPointerDragging && this.showClipHelpers && !this.prefersReducedMotion) {
       const pulse = 0.042 + Math.sin(this._elapsed * 2.2) * 0.016;
       this.clipHelperMap.forEach((h) => {
         if (h.group.visible && h.group.children[0]?.material) {
           h.group.children[0].material.opacity = pulse;
         }
       });
+    }
+
+    // Update shadow map ONLY when geometry moves or ~8 Hz during active roof/rain/mist motion
+    if (this.renderer.shadowMap.enabled) {
+      const simMoving =
+        now < this._roofShadowUntil ||
+        Boolean(this.simState.rain) ||
+        Boolean(this.simState.mist);
+      if (this._shadowDirty || (simMoving && now - this._lastShadowUpdate >= 125)) {
+        this.renderer.shadowMap.needsUpdate = true;
+        this._shadowDirty = false;
+        this._lastShadowUpdate = now;
+      }
     }
 
     // Update camera fly-to tween + damped OrbitControls
@@ -1419,6 +1595,8 @@ export class Garden3DEngine {
       if (!isolate) this.isolateMode = false;
       this._applyIsolateMaterials();
       if (this.selectBracket) this.selectBracket.visible = false;
+    this._selectBracketDirty = false;
+    this._hoverBracketDirty = true;
       this._needsImmediateRender = true;
       return;
     }
@@ -1429,6 +1607,8 @@ export class Garden3DEngine {
     this.isolateMode = Boolean(isolate);
 
     this._applyIsolateMaterials();
+    this._selectBracketDirty = false;
+    this._hoverBracketDirty = true;
     this._updateBracketTransform(this.selectBracket, this.selectedPartId, this.selectedSubsystemId, 0.04);
 
     if (flyTo) {
@@ -1445,6 +1625,8 @@ export class Garden3DEngine {
       this.isolateMode = false;
       this._applyIsolateMaterials();
       if (this.selectBracket) this.selectBracket.visible = false;
+    this._selectBracketDirty = false;
+    this._hoverBracketDirty = true;
       this._needsImmediateRender = true;
       return;
     }
@@ -1454,6 +1636,8 @@ export class Garden3DEngine {
     this.isolateMode = Boolean(isolate);
 
     this._applyIsolateMaterials();
+    this._selectBracketDirty = false;
+    this._hoverBracketDirty = true;
     this._updateBracketTransform(this.selectBracket, null, subsystemId, 0.05);
 
     if (flyTo) {
@@ -1474,6 +1658,8 @@ export class Garden3DEngine {
     this.selectedSubsystemId = null;
     this._applyIsolateMaterials();
     if (this.selectBracket) this.selectBracket.visible = false;
+    this._selectBracketDirty = false;
+    this._hoverBracketDirty = true;
     this._startCameraTween(
       this.defaultCamPos,
       this.defaultTarget,
@@ -1531,10 +1717,15 @@ export class Garden3DEngine {
 
   setSimulationState(partialSimState) {
     if (!partialSimState || typeof partialSimState !== "object") return;
+    const prevRoofOpen = this.simState.roofOpen;
     this.simState = {
       ...this.simState,
       ...partialSimState,
     };
+    if (this.simState.roofOpen !== prevRoofOpen) {
+      this._roofShadowUntil = performance.now() + 2600;
+      this._shadowDirty = true;
+    }
     this._needsImmediateRender = true;
   }
 
@@ -1545,7 +1736,9 @@ export class Garden3DEngine {
       const w = Math.max(this.containerEl.clientWidth || 1, 1);
       const h = Math.max(this.containerEl.clientHeight || 1, 1);
       this.renderer.setSize(w, h, false);
+      this._canvasRectDirty = true;
       this.renderer.shadowMap.enabled = !this.ecoMode;
+      this._shadowDirty = true;
       this.renderer.shadowMap.needsUpdate = true;
       if (this.keyLight) {
         this.keyLight.castShadow = !this.ecoMode;
@@ -1574,9 +1767,16 @@ export class Garden3DEngine {
       canvas.removeEventListener("pointermove", this._boundPointerMove);
       canvas.removeEventListener("pointerdown", this._boundPointerDown);
       canvas.removeEventListener("pointerup", this._boundPointerUp);
+      canvas.removeEventListener("pointercancel", this._boundPointerCancel);
+      canvas.removeEventListener("lostpointercapture", this._boundPointerCancel);
       canvas.removeEventListener("pointerleave", this._boundPointerLeave);
+      canvas.removeEventListener("contextmenu", this._boundContextMenu);
       canvas.removeEventListener("dblclick", this._boundDblClick);
     }
+    window.removeEventListener("pointerup", this._boundPointerUp);
+    window.removeEventListener("pointercancel", this._boundPointerCancel);
+    window.removeEventListener("blur", this._boundWindowBlur);
+    window.removeEventListener("scroll", this._boundScroll);
     window.removeEventListener("keydown", this._boundKeyDown);
     document.removeEventListener("visibilitychange", this._boundVisibilityChange);
 

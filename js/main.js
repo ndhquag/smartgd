@@ -846,6 +846,9 @@ function init3DEngine() {
   const fallback = document.getElementById("vp-fallback");
   const fallbackMsg = document.getElementById("vp-fallback-msg");
   const tooltip = document.getElementById("viewport-tooltip");
+  const ttSub = document.getElementById("tt-sub");
+  const ttName = document.getElementById("tt-name");
+  const ttPrice = document.getElementById("tt-price");
 
   if (!container) return;
   if (loading) loading.hidden = false;
@@ -878,14 +881,14 @@ function init3DEngine() {
         }
         const comp = componentMap.get(partId);
         const sub = subsystemMap.get(comp.subsystemId);
-        document.getElementById("tt-sub").textContent = sub?.shortName || sub?.name || "";
-        document.getElementById("tt-name").textContent = comp.name;
-        document.getElementById("tt-price").textContent = fmtVnd(getPricing(comp).unitPriceVnd);
-        const rect = container.getBoundingClientRect();
-        const x = Math.min(Math.max(12, (screenPos.x ?? 0) + 14), rect.width - 230);
-        const y = Math.min(Math.max(12, (screenPos.y ?? 0) - 18), rect.height - 90);
-        tooltip.style.left = `${x}px`;
-        tooltip.style.top = `${y}px`;
+        if (ttSub) ttSub.textContent = sub?.shortName || sub?.name || "";
+        if (ttName) ttName.textContent = comp.name;
+        if (ttPrice) ttPrice.textContent = fmtVnd(getPricing(comp).unitPriceVnd);
+        const maxW = Math.max(12, container.clientWidth - 230);
+        const maxH = Math.max(12, container.clientHeight - 90);
+        const x = Math.min(Math.max(12, (screenPos.x ?? 0) + 14), maxW);
+        const y = Math.min(Math.max(12, (screenPos.y ?? 0) - 18), maxH);
+        tooltip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         tooltip.hidden = false;
       },
       onStatsUpdate(stats) {
