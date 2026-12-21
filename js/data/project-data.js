@@ -37,24 +37,32 @@ export const PROJECT_META = {
       title: "Bài toán nông nghiệp học đường",
       description:
         "Canh tác đô thị và vườn trường thường phụ thuộc tưới tay, dễ thiếu hụt nước hoặc bón phân theo cảm tính. Dự án tự động hóa hoàn toàn khâu che mưa, bù ẩm, đo dinh dưỡng đất và phát hiện sâu bệnh sớm.",
+      short: "Tự động che mưa, bù ẩm, đo dinh dưỡng và cảnh báo sâu bệnh.",
+      tags: ["Tự động 24/7", "7 phân hệ"],
     },
     {
       icon: "cpu",
       title: "Kiến trúc đa vi điều khiển phân tán",
       description:
         "Gồm 5 nút MCU độc lập (ESP32, ESP32-C3, ESP8266 NodeMCU và 2× ESP32-S3) liên kết song song qua MQTT EMQX thời gian thực (<150 ms), UDP Broadcast LAN cổng 4210 (<10 ms) và Google Apps Script.",
+      short: "5 nút MCU độc lập phối hợp qua MQTT, UDP LAN và Sheets.",
+      tags: ["MQTT <150 ms", "UDP :4210"],
     },
     {
       icon: "layers",
       title: "Phân tích quang phổ NPK tại chỗ",
       description:
         "Đầu đo tự chế trên bo PCB 2 lớp 7×9 cm dùng 3 bước sóng 470 / 625 / 890 nm, chuẩn trắng PTFE, ADC 16-bit ADS1115 và mô hình Beer–Lambert + Ridge/PLSR 6 đặc trưng chạy trực tiếp trên ESP32-C3.",
+      short: "Đo NPK tại chỗ bằng quang phổ 3 bước sóng trên PCB tự chế.",
+      tags: ["470/625/890 nm", "ADS1115 16-bit"],
     },
     {
       icon: "sparkles",
       title: "Hai mô-đun AI đa phương thức",
       description:
         "Camera ESP32-S3 OV5640 stream qua Render Cloud Relay kết hợp Gemini Vision nhận diện cây & sâu bệnh; Kiosk trợ lý giọng nói 'Hey Coconut' xử lý Wake-Word Edge Impulse & lip-sync trên ST7789 80 MHz.",
+      short: "Camera AI nhận diện sâu bệnh kết hợp trợ lý giọng nói Coconut.",
+      tags: ["OV5640 + Gemini", "Hey Coconut"],
     },
   ],
   workflowSteps: [
@@ -63,24 +71,32 @@ export const PROJECT_META = {
       title: "Thu thập & bù nhiễu tại biên",
       detail:
         "Tủ chính đọc DHT11, đất, mưa, LDR (trung bình 8 mẫu, lưu đệm vòng SRAM 48 bản ghi khi mất WiFi). Đầu đo NPK trừ nền LED ON−OFF (16 mẫu/kênh @ 128 SPS) và bù sụt áp +5 V.",
+      short: "Đọc cảm biến trung bình, trừ nền ánh sáng và đệm offline.",
+      tags: ["Đệm 48 bản ghi", "16 mẫu/kênh"],
     },
     {
       step: "02",
       title: "Phối hợp LAN & Đám mây",
       detail:
         "Bo chính phát UDP cổng 4210 khi trạng thái mưa/độ ẩm đổi để mái che và phun sương phản hồi tức thì; đồng bộ Google Sheets và đẩy lệnh thời gian thực qua broker MQTT EMQX.",
+      short: "Phát UDP tức thì trong LAN, đồng bộ Sheets và MQTT EMQX.",
+      tags: ["UDP :4210 <10ms", "MQTT EMQX"],
     },
     {
       step: "03",
       title: "Cơ cấu chấp hành an toàn",
       detail:
         "Mái che NEMA14 + A4988 dùng ngắt timer 20 kHz, tăng tốc mềm 240 bước và 2 công tắc hành trình D33/D32. Phun sương dùng NodeMCU kích xung 1 s qua ULN2803 chống bấm thừa.",
+      short: "Điều khiển mái che êm, bảo vệ hành trình và phun sương chuẩn.",
+      tags: ["NEMA14 + A4988", "Ngắt timer 20 kHz"],
     },
     {
       step: "04",
       title: "Giám sát AI & Tương tác",
       detail:
         "OV5640 tự lấy nét, chống chói 4 cấp và gửi ảnh HD 1280×720 cho Gemini Vision. Trợ lý 'Hey Coconut' thu âm 10 s vào PSRAM 8 MB, tự ngắt VAD và trò chuyện trực tiếp.",
+      short: "Chẩn đoán sâu bệnh ảnh HD và đối thoại giọng nói tự nhiên.",
+      tags: ["1280×720 HD", "PSRAM 8 MB"],
     },
   ],
 };
@@ -993,6 +1009,7 @@ export const SCHEMATICS = [
     src: "./assets/so-do-mai-che.png",
     caption:
       "Đấu nối ESP32 với driver bước A4988, động cơ NEMA14 (VMOT +12 V ≥ 2 A) và 2 công tắc hành trình D33 (MỞ) / D32 (ĐÓNG).",
+    short: "Đấu nối ESP32, A4988, NEMA14 12 V và công tắc D33/D32.",
     highlights: [
       "EN → GPIO25, STEP → GPIO26, DIR → GPIO27",
       "Công tắc D33 (OPEN) & D32 (CLOSE) đấu NO → GND (INPUT_PULLUP)",
@@ -1006,6 +1023,7 @@ export const SCHEMATICS = [
     src: "./assets/so-do-npk.png",
     caption:
       "Sơ đồ khối ESP32-C3 kết nối ADS1115 (I2C 0x48), 3 kênh MOSFET AO3400 kích LED 470/625/890 nm, photodiode BPW34 + TIA MCP6002 và DS18B20.",
+    short: "Khối quang phổ ESP32-C3, ADS1115, 3 LED, BPW34 và DS18B20.",
     highlights: [
       "SDA GPIO0, SCL GPIO1 → ADS1115 (A0: TIA, A1: phân áp +5 V, A2: EC)",
       "Q1 IR 890 nm (R1 120 Ω), Q2 Đỏ 625 nm (R2 150 Ω), Q3 Lam 470 nm (R3 82 Ω)",
@@ -1020,6 +1038,7 @@ export const SCHEMATICS = [
     pdfSrc: "./assets/pcb-7x9-npk.pdf",
     caption:
       "Bản dựng 3D tổng thể bo mạch PCB 7×9 cm kèm đầy đủ vị trí ESP32-C3, ADS1115, op-amp MCP6002, terminal nguồn và hàng LED quang phổ.",
+    short: "Phối cảnh 3D tổng thể bo PCB quang phổ NPK 7×9 cm.",
     highlights: [
       "Tích hợp trọn vẹn phần quang học & điện tử trong khổ 70×90 mm",
       "Đính kèm tệp gốc PDF PCB_7x9_NPK.pdf để in/ủi mạch trực tiếp",
@@ -1033,6 +1052,7 @@ export const SCHEMATICS = [
     pdfSrc: "./assets/pcb-7x9-npk.pdf",
     caption:
       "Sơ đồ mặt linh kiện phân tách rõ vùng nguồn công suất LED và vùng tín hiệu analog độ nhạy cao của photodiode BPW34.",
+    short: "Bố trí linh kiện tách riêng vùng nguồn LED và analog.",
     highlights: [
       "Đặt ADS1115 sát MCP6002 để rút ngắn tối đa đường analog A0",
       "Tối ưu không gian khoan lỗ & chân header cắm rút dễ bảo trì",
@@ -1046,6 +1066,7 @@ export const SCHEMATICS = [
     pdfSrc: "./assets/pcb-7x9-npk.pdf",
     caption:
       "Lớp đường mạch I2C (SDA/SCL), xung điều khiển Q1–Q3 AO3400, 1-Wire DS18B20 và tín hiệu đo quang V_OUT về ADS1115.",
+    short: "Tuyến dây tín hiệu I2C, kích LED, 1-Wire và V_OUT analog.",
     highlights: [
       "Đi dây tín hiệu tách biệt hạn chế nhiễu đóng cắt LED vào op-amp",
       "Đánh dấu rõ ràng từng tuyến màu giúp sinh viên/học sinh hàn kiểm tra nhanh",
@@ -1059,6 +1080,7 @@ export const SCHEMATICS = [
     pdfSrc: "./assets/pcb-7x9-npk.pdf",
     caption:
       "Phân phối tuyến +5 V nuôi LED, +3.3 V cho logic/ADS1115 và mặt mass GND chung giúp giảm sụt áp khi đóng tải.",
+    short: "Phân phối nguồn +5 V LED, +3.3 V logic và mass chung.",
     highlights: [
       "Đường nguồn to hơn đường tín hiệu để chịu dòng xung 3 LED",
       "Tích hợp cầu phân áp 10 kΩ/10 kΩ hồi tiếp +5 V vào kênh A1",
@@ -1072,6 +1094,7 @@ export const SCHEMATICS = [
     pdfSrc: "./assets/pcb-7x9-npk.pdf",
     caption:
       "Minh họa thao tác hàn/câu dây bước 1 (các đường nguồn chính +5 V / +3.3 V / GND) khi nhìn trực diện mặt trước.",
+    short: "Hướng dẫn mặt trước bước 1: đi dây nguồn chính.",
     highlights: [
       "Hỗ trợ thi công mạch thủ công đúng thứ tự, chống chạm chập nguồn",
       "Dễ đối chiếu trực tiếp bằng đồng hồ vạn năng trước khi gắn IC",
@@ -1085,6 +1108,7 @@ export const SCHEMATICS = [
     pdfSrc: "./assets/pcb-7x9-npk.pdf",
     caption:
       "Minh họa bước 2 câu toàn bộ đường tín hiệu I2C, GPIO kích LED, 1-Wire và đường hồi tiếp analog trên mặt trước PCB.",
+    short: "Hướng dẫn mặt trước bước 2: đi dây tín hiệu.",
     highlights: [
       "Mỗi đường đều tránh cắt chéo dây nguồn gây nhiễu cảm ứng",
       "Chuẩn hóa theo mã chân ESP32-C3 trong Do_NPK_Dat_v2.ino",
@@ -1098,6 +1122,7 @@ export const SCHEMATICS = [
     pdfSrc: "./assets/pcb-7x9-npk.pdf",
     caption:
       "Tổng hợp hoàn chỉnh cả đường nguồn và đường tín hiệu mặt trước bo NPK 7×9 cm để kiểm tra đối chiếu cuối cùng trước khi cấp điện.",
+    short: "Tổng hợp hoàn chỉnh nguồn và tín hiệu mặt trước PCB.",
     highlights: [
       "Kiểm tra thông mạch 100% trước khi nạp firmware USB CDC",
       "Đi kèm tệp PDF tỉ lệ 1:1 (pcb-7x9-npk.pdf)",

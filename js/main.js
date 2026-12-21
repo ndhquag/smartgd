@@ -56,6 +56,7 @@ let engine = null;
 let fxCtl = null;
 let toastTimer = null;
 let lastFocusedBeforeLb = null;
+let lastFocusedBeforeDm = null;
 
 function loadBomOverrides() {
   try {
@@ -137,7 +138,13 @@ function renderMetaAndHero() {
   if (kpiSub) kpiSub.textContent = String(SUBSYSTEMS.length);
   if (kpiParts) kpiParts.textContent = String(COMPONENTS.length);
 
-  // Context cards
+  const shortFallback = (txt, maxWords = 15) => {
+    const words = String(txt || "").trim().split(/\s+/).filter(Boolean);
+    return words.length <= maxWords ? words.join(" ") : `${words.slice(0, maxWords).join(" ")}…`;
+  };
+  const chevSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+
+  // Context cards (Progressive Disclosure accordion)
   const ctxWrap = document.getElementById("context-cards");
   if (ctxWrap) {
     const cards = Array.isArray(PROJECT_META.contextCards) ? PROJECT_META.contextCards : [];
@@ -145,15 +152,26 @@ function renderMetaAndHero() {
       if (typeof item === "string") {
         return `<article class="context-card glass"><span class="ctx-badge">Điểm nhấn 0${i + 1}</span><p>${esc(item)}</p></article>`;
       }
+      const fullText = item.description || item.desc || item.text || item.body || "";
+      const shortText = item.short || shortFallback(fullText, 15);
+      const tags = Array.isArray(item.tags) ? item.tags.slice(0, 2) : [];
+      const detailId = `ctx-detail-${i + 1}`;
       return `<article class="context-card glass">
         <span class="ctx-badge">${esc(item.tag || item.badge || `Trụ cột 0${i + 1}`)}</span>
         <h3>${esc(item.title || item.heading || "")}</h3>
-        <p>${esc(item.description || item.desc || item.text || item.body || "")}</p>
+        <p class="card-short">${esc(shortText)}</p>
+        ${tags.length ? `<div class="card-tags">${tags.map((t) => `<span class="proto-pill">${esc(t)}</span>`).join("")}</div>` : ""}
+        <button type="button" class="card-more" aria-expanded="false" aria-controls="${detailId}" data-toggle-detail="${detailId}">
+          <span>Chi tiết</span>${chevSvg}
+        </button>
+        <div id="${detailId}" class="card-detail" hidden>
+          <div class="card-detail-inner"><p>${esc(fullText)}</p></div>
+        </div>
       </article>`;
     }).join("");
   }
 
-  // Workflow steps
+  // Workflow steps (Progressive Disclosure accordion)
   const wfWrap = document.getElementById("workflow-steps");
   if (wfWrap) {
     const steps = Array.isArray(PROJECT_META.workflowSteps) ? PROJECT_META.workflowSteps : [];
@@ -161,10 +179,21 @@ function renderMetaAndHero() {
       if (typeof s === "string") {
         return `<li class="workflow-step glass"><span class="step-num">${i + 1}</span><p>${esc(s)}</p></li>`;
       }
+      const fullText = s.description || s.desc || s.detail || s.text || "";
+      const shortText = s.short || shortFallback(fullText, 15);
+      const tags = Array.isArray(s.tags) ? s.tags.slice(0, 2) : [];
+      const detailId = `wf-detail-${i + 1}`;
       return `<li class="workflow-step glass">
         <span class="step-num">${esc(s.step || i + 1)}</span>
         <h3>${esc(s.title || s.name || "")}</h3>
-        <p>${esc(s.description || s.desc || s.detail || s.text || "")}</p>
+        <p class="card-short">${esc(shortText)}</p>
+        ${tags.length ? `<div class="card-tags">${tags.map((t) => `<span class="proto-pill">${esc(t)}</span>`).join("")}</div>` : ""}
+        <button type="button" class="card-more" aria-expanded="false" aria-controls="${detailId}" data-toggle-detail="${detailId}">
+          <span>Chi tiết</span>${chevSvg}
+        </button>
+        <div id="${detailId}" class="card-detail" hidden>
+          <div class="card-detail-inner"><p>${esc(fullText)}</p></div>
+        </div>
       </li>`;
     }).join("");
   }
@@ -466,6 +495,9 @@ function renderArchitecture() {
   if (!wrap) return;
   wrap.innerHTML = SUBSYSTEMS.map((sub) => {
     const count = COMPONENTS.filter((c) => c.subsystemId === sub.id).length;
+    const protos = toProtocolArray(sub.protocols);
+    const shown = protos.slice(0, 3);
+    const extra = protos.length - shown.length;
     return `<article class="arch-card glass" style="--ac: ${esc(sub.color)}">
       <div class="arch-top">
         <span class="arch-code">${esc(sub.code || sub.id)}</span>
@@ -473,14 +505,102 @@ function renderArchitecture() {
       </div>
       <h3>${esc(sub.name)}</h3>
       <div class="arch-mcu">${esc(sub.mcu || "")}</div>
-      <p class="arch-summary">${esc(sub.summary || "")}</p>
-      <div class="arch-protocols">${toProtocolArray(sub.protocols).map((pr) => `<span class="proto-pill">${esc(pr)}</span>`).join("")}</div>
+      <div class="arch-protocols">
+        ${shown.map((pr) => `<span class="proto-pill">${esc(pr)}</span>`).join("")}
+        ${extra > 0 ? `<span class="proto-pill proto-pill-more">+${extra}</span>` : ""}
+      </div>
       <div class="arch-foot">
         <span class="arch-meta">Tạm tính: <strong>${fmtVnd(getSubsystemSubtotal(sub.id))}</strong></span>
-        <button type="button" class="btn btn-glass btn-sm" data-jump-sub-arch="${esc(sub.id)}">Xem trên 3D</button>
+        <div class="arch-foot-actions">
+          <button type="button" class="btn btn-glass btn-sm" data-sys-detail="${esc(sub.id)}">Chi tiết</button>
+          <button type="button" class="btn btn-glass btn-sm" data-jump-sub-arch="${esc(sub.id)}">Xem trên 3D</button>
+        </div>
       </div>
     </article>`;
   }).join("");
+}
+
+/* ==================== SHARED DETAIL MODAL ==================== */
+function openDetailModal({ badge, title, bodyHtml, footHtml, badgeColor } = {}) {
+  const modal = document.getElementById("detail-modal");
+  if (!modal) return;
+  if (modal.hidden) lastFocusedBeforeDm = document.activeElement;
+  const badgeEl = document.getElementById("dm-badge");
+  if (badgeEl) {
+    badgeEl.textContent = badge || "";
+    badgeEl.style.borderColor = badgeColor || "";
+    badgeEl.style.color = badgeColor || "";
+  }
+  const titleEl = document.getElementById("dm-title");
+  if (titleEl) titleEl.textContent = title || "Chi tiết";
+  const bodyEl = document.getElementById("dm-body");
+  if (bodyEl) {
+    bodyEl.innerHTML = bodyHtml || "";
+    bodyEl.scrollTop = 0;
+  }
+  const footEl = document.getElementById("dm-foot");
+  if (footEl) footEl.innerHTML = footHtml || "";
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => document.getElementById("dm-close-btn")?.focus());
+}
+
+function closeDetailModal({ restoreFocus = true } = {}) {
+  const modal = document.getElementById("detail-modal");
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  const lb = document.getElementById("lightbox");
+  if (!lb || lb.hidden) document.body.style.overflow = "";
+  if (restoreFocus && lastFocusedBeforeDm && typeof lastFocusedBeforeDm.focus === "function") {
+    lastFocusedBeforeDm.focus();
+  }
+  lastFocusedBeforeDm = null;
+}
+
+function openSubsystemDetail(subsystemId) {
+  const sub = subsystemMap.get(subsystemId);
+  if (!sub) return;
+  const items = COMPONENTS.filter((c) => c.subsystemId === sub.id);
+  const protos = toProtocolArray(sub.protocols);
+  const bodyHtml = `
+    <div class="dm-meta-bar">
+      <span>MCU: <strong style="color:#bae6fd">${esc(sub.mcu || "—")}</strong></span>
+      <span>Số linh kiện: <strong>${items.length}</strong></span>
+      <span>Tạm tính: <strong>${fmtVnd(getSubsystemSubtotal(sub.id))}</strong></span>
+    </div>
+    <div class="dm-section">
+      <h4>Mô tả kỹ thuật</h4>
+      <p>${esc(sub.summary || "—")}</p>
+    </div>
+    <div class="dm-section">
+      <h4>Giao thức kết nối (${protos.length})</h4>
+      <div class="pill-list">${protos.map((pr) => `<span class="proto-pill">${esc(pr)}</span>`).join("")}</div>
+    </div>
+    <div class="dm-section">
+      <h4>Linh kiện &amp; chân kết nối (${items.length})</h4>
+      <div class="dm-comp-list">
+        ${items.map((c) => `
+          <div class="dm-comp-item">
+            <div class="dm-comp-head">
+              <strong>${esc(c.name)}</strong>
+              <small>${esc(c.modelSpec || c.id)} • ×${getPricing(c).quantity}</small>
+            </div>
+            ${Array.isArray(c.pinsAndSpecs) && c.pinsAndSpecs.length
+              ? `<div class="pill-list">${c.pinsAndSpecs.map((p) => `<span class="pin-pill">${esc(p)}</span>`).join("")}</div>`
+              : ""}
+          </div>`).join("")}
+      </div>
+    </div>`;
+  const footHtml = `
+    <button type="button" class="btn btn-glass btn-sm" data-dm-close>Đóng</button>
+    <button type="button" class="btn btn-primary btn-sm" data-dm-jump-3d="${esc(sub.id)}">Xem trên 3D</button>`;
+  openDetailModal({
+    badge: sub.code || sub.id,
+    title: sub.name,
+    bodyHtml,
+    footHtml,
+    badgeColor: sub.color
+  });
 }
 
 /* ==================== SCHEMATICS & LIGHTBOX ==================== */
@@ -513,8 +633,7 @@ function renderSchematics() {
         <div class="sch-body">
           <span class="chip chip-emerald" style="align-self:flex-start">${esc(s.category || "Tài liệu")}</span>
           <h3>${esc(s.title)}</h3>
-          <p>${esc(s.caption || "")}</p>
-          ${Array.isArray(s.highlights) && s.highlights.length ? `<div class="sch-tags">${s.highlights.slice(0, 3).map((h) => `<span class="proto-pill">${esc(h)}</span>`).join("")}</div>` : ""}
+          <p class="sch-short">${esc(s.short || s.caption || "")}</p>
           <button type="button" class="btn btn-glass btn-sm sch-open-btn" data-open-lb="${idx}">Xem chi tiết</button>
         </div>
       </article>`).join("");
@@ -1124,10 +1243,47 @@ function bindEvents() {
     });
   });
 
-  // Architecture jumps
+  // Accordion toggles (Context Cards & Workflow Steps)
+  for (const wrapId of ["context-cards", "workflow-steps"]) {
+    document.getElementById(wrapId)?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-toggle-detail]");
+      if (!btn) return;
+      const panel = document.getElementById(btn.dataset.toggleDetail);
+      if (!panel) return;
+      const expanding = btn.getAttribute("aria-expanded") !== "true";
+      btn.setAttribute("aria-expanded", String(expanding));
+      const lbl = btn.querySelector("span");
+      if (lbl) lbl.textContent = expanding ? "Thu gọn" : "Chi tiết";
+      if (expanding) {
+        panel.hidden = false;
+        requestAnimationFrame(() => panel.classList.add("is-open"));
+      } else {
+        panel.classList.remove("is-open");
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        if (reduced) panel.hidden = true;
+        else setTimeout(() => { if (!panel.classList.contains("is-open")) panel.hidden = true; }, 200);
+      }
+    });
+  }
+
+  // Architecture jumps & SYS detail modal
   document.getElementById("architecture-grid")?.addEventListener("click", (e) => {
+    const det = e.target.closest("[data-sys-detail]");
+    if (det) { openSubsystemDetail(det.dataset.sysDetail); return; }
     const btn = e.target.closest("[data-jump-sub-arch]");
     if (btn) selectSubsystem(btn.dataset.jumpSubArch, { scrollStudio: true, isolate: true, flyTo: true });
+  });
+
+  // Detail modal close & jump-to-3D
+  document.getElementById("detail-modal")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-dm-close]")) { closeDetailModal(); return; }
+    const jmp = e.target.closest("[data-dm-jump-3d]");
+    if (jmp) {
+      const subId = jmp.getAttribute("data-dm-jump-3d");
+      closeDetailModal({ restoreFocus: false });
+      selectSubsystem(subId, { scrollStudio: true, isolate: true, flyTo: true });
+      document.getElementById("garden-viewport")?.focus?.({ preventScroll: true });
+    }
   });
 
   // Schematics filters & lightbox
@@ -1199,13 +1355,33 @@ function bindEvents() {
     showToast("Đã khôi phục toàn bộ giá gốc tham khảo");
   });
 
-  // Global keyboard shortcuts + Lightbox focus trap
+  // Global keyboard shortcuts + Focus trap (Detail Modal > Lightbox > Drawers > Fullscreen)
+  const trapTab = (modalEl, e) => {
+    const focusables = [...modalEl.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    } else if (!modalEl.contains(document.activeElement)) {
+      e.preventDefault(); first.focus();
+    }
+  };
+
   document.addEventListener("keydown", (e) => {
+    const dm = document.getElementById("detail-modal");
+    const dmOpen = dm && !dm.hidden;
     const lb = document.getElementById("lightbox");
     const lbOpen = lb && !lb.hidden;
     if (e.key === "Escape") {
-      if (lbOpen) closeLightbox();
-      closeDrawers();
+      if (dmOpen) { closeDetailModal(); return; }
+      if (lbOpen) { closeLightbox(); return; }
+      const leftOpen = document.getElementById("studio-left")?.classList.contains("is-open");
+      const rightOpen = document.getElementById("studio-right")?.classList.contains("is-open");
+      if (leftOpen || rightOpen) { closeDrawers(); return; }
       const shell = document.getElementById("studio-shell");
       if (shell?.classList.contains("is-fullscreen")) {
         shell.classList.remove("is-fullscreen");
@@ -1217,24 +1393,14 @@ function bindEvents() {
       }
       return;
     }
+    if (dmOpen) {
+      if (e.key === "Tab") trapTab(dm, e);
+      return;
+    }
     if (lbOpen) {
       if (e.key === "ArrowLeft") { openLightbox(state.lightboxIndex - 1); return; }
       if (e.key === "ArrowRight") { openLightbox(state.lightboxIndex + 1); return; }
-      if (e.key === "Tab") {
-        const focusables = [...lb.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
-          .filter((el) => el.offsetParent !== null);
-        if (focusables.length) {
-          const first = focusables[0];
-          const last = focusables[focusables.length - 1];
-          if (e.shiftKey && document.activeElement === first) {
-            e.preventDefault(); last.focus();
-          } else if (!e.shiftKey && document.activeElement === last) {
-            e.preventDefault(); first.focus();
-          } else if (!lb.contains(document.activeElement)) {
-            e.preventDefault(); first.focus();
-          }
-        }
-      }
+      if (e.key === "Tab") trapTab(lb, e);
       return;
     }
     const tag = document.activeElement?.tagName;
