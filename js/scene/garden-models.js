@@ -1,11 +1,17 @@
 /**
  * garden-models.js
- * Procedural CAD-grade 3D Smart Garden prototype matching the physical 2-tier
- * white ABS enclosure: left electronics bay under a warm brown wood-grain lid,
- * right/center open-top garden bay with front window & lower stepped tray,
- * twin horizontal chrome linear rods + GT2 belt + translucent PE plastic sliding sheet,
- * side power adapter, white rocker switch, cooling fan, clear bottle reservoir,
- * green perfboards + blue 7-segment Buck converter, and all 7 subsystems / 34 exact partIds.
+ * Procedural CAD-grade 3D Smart Garden matching the REAL physical prototype:
+ * - Left vertical electronics column (X:-1.52..-0.48, Y:0..1.02) capped by brown wood-grain lid
+ * - Lower white stepped catch tray resting on Y=0 (Y:0..0.22), open & mostly empty with
+ *   grey liner sheet, brown cardboard cap riser, and trace sand/soil dust
+ * - TRUE OPEN PASS-THROUGH GAP (Y:0.22..0.60, X:-0.48..+1.28, Z:-0.88..+0.88) — completely
+ *   see-through from front (+Z), back (-Z), right (+X), AND open front-center hole from top (+Y)!
+ * - Cantilevered upper deck (Y:0.60..1.02) with stepped white rim, rear-right mini fan wing,
+ *   rectangular side cutout window, shallow 3-tier soil bed inside rear half of upper deck,
+ *   dangling twisted red/white wire + silicone tube + DS18B20 probe across the open gap
+ * - Twin horizontal chrome linear rods protruding past BOTH walls + black GT2 belt + NEMA14 +
+ *   translucent crinkled PE plastic sliding sheet
+ * Preserves ALL 7 subsystemIds and ALL 34 exact partIds with DoubleSide + shared clippingPlanes.
  */
 
 import * as THREE from "three";
@@ -42,7 +48,6 @@ function addCyl(parent, rt, rb, h, segs, mat, pos = [0, 0, 0], rot = [0, 0, 0], 
   return addMesh(parent, new THREE.CylinderGeometry(rt, rb, h, segs), mat, pos, rot, opts);
 }
 
-/** Hollow box with real wall thickness so cross-sections expose internal parts. */
 function makeHollowBox(w, h, d, t, mat, opts = {}) {
   const g = new THREE.Group();
   const { openFront = false, openTop = false, openBack = false, openBottom = false } = opts;
@@ -57,7 +62,7 @@ function makeHollowBox(w, h, d, t, mat, opts = {}) {
   return g;
 }
 
-function createLeafGeometry(length = 0.24, width = 0.13, arch = 0.045) {
+function createLeafGeometry(length = 0.22, width = 0.12, arch = 0.042) {
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
   shape.bezierCurveTo(width * 0.65, length * 0.22, width * 0.58, length * 0.72, 0, length);
@@ -157,28 +162,45 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     return obj;
   }
 
-  // Shared prototype geometry constants (real 2-tier white ABS box)
-  // Overall main chassis: X [-1.52..+1.36] (2.88 wide), Z [-0.90..+0.90] (1.80 deep), Y [0..1.06]
-  //   Left electronics bay: X [-1.52..-0.48] (1.04 wide = ~36% of top), topped by brown wood-grain lid
-  //   Right/center garden bay: X [-0.48..+1.36] (1.84 wide), open top with soil tray
-  //   Lower front stepped tray protrudes forward to Z = +1.14
-  const wallT = 0.055;
+  // Exact structural layout matching the 5 uploaded prototype photos:
+  //   Left electronics column (solid Y:0..1.02): X [-1.52..-0.48], Z [-0.88..+0.88]
+  //   Lower white catch tray (Y:0..0.22):        X [-0.48..+1.32], Z [-0.88..+1.06] (stepped front!)
+  //   OPEN PASS-THROUGH GAP (empty!):            X [-0.48..+1.28], Y [0.22..0.60], Z [-0.88..+0.88]
+  //   Upper cantilevered deck (Y:0.60..1.02):    X [-0.48..+1.36], Z [-0.88..+0.88]
+  //     - Shallow 3-tier soil bed inside rear half of upper deck: X [-0.42..+0.96], Z [-0.80..-0.02], Y [0.62..0.86]
+  //     - Front half of upper deck (Z: -0.02..+0.82) is COMPLETELY OPEN top-to-bottom down to lower tray!
+  const wallT = 0.05;
   const elecLeft = -1.52;
   const elecRight = -0.48;
   const elecCX = (elecLeft + elecRight) / 2; // -1.00
   const elecW = elecRight - elecLeft; // 1.04
+
   const bayLeft = -0.48;
   const bayRight = 1.36;
   const bayCX = (bayLeft + bayRight) / 2; // +0.44
   const bayW = bayRight - bayLeft; // 1.84
+
   const boxZ0 = -0.88;
   const boxZ1 = 0.88;
   const boxD = boxZ1 - boxZ0; // 1.76
   const topY = 1.02;
+  const deckBotY = 0.60; // Bottom of cantilevered upper deck -> OPEN GAP Y: 0.22..0.60!
+  const trayTopY = 0.22; // Rim top of separate lower white catch tray
+
+  // Soil trough occupies REAR half of upper cantilevered deck (Z: -0.80..-0.02),
+  // leaving the front-center pass-through cavity (Z: -0.02..+0.82) genuinely see-through!
+  const soilX0 = -0.42;
+  const soilX1 = 0.96;
+  const soilW = soilX1 - soilX0; // 1.38
+  const soilCX = (soilX0 + soilX1) / 2; // +0.27
+  const soilZ0 = -0.80;
+  const soilZ1 = 0.00;
+  const soilD = soilZ1 - soilZ0; // 0.80
+  const soilCZ = (soilZ0 + soilZ1) / 2; // -0.40
 
   const anim = {
     swayPlants: [],
-    pestLeafPos: new THREE.Vector3(0.76, 0.86, 0.06),
+    pestLeafPos: new THREE.Vector3(0.68, 1.00, -0.22),
     roofSlideGroup: null,
     nemaPulley: null,
     beltRollerRight: null,
@@ -208,151 +230,177 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
 
   // =========================================================================
   // 1. SUBSYSTEM: structure-soil
-  //    Custom-cut white ABS 2-tier enclosure + stepped front tray + rear-right
-  //    cooling fan bay + side white rocker switch & power adapter + 3-tier soil
+  //    TRUE C-frame cantilevered white ABS enclosure with wide-open middle gap!
   // =========================================================================
 
   // 1a. garden-frame
   {
     const g = new THREE.Group();
 
-    // Rubberized base pads so prototype sits cleanly on Y=0
-    for (const [fx, fz] of [[-1.38, -0.74], [1.22, -0.74], [-1.38, 0.74], [1.22, 0.98], [-0.42, 0.98]]) {
-      addCyl(g, 0.055, 0.062, 0.035, 12, M.rubberBlack, [fx, 0.0175, fz]);
+    // Rubberized base pads under left column & lower tray
+    for (const [fx, fz] of [[-1.38, -0.74], [-1.38, 0.74], [-0.58, -0.74], [-0.58, 0.74], [1.18, -0.72], [1.18, 0.88], [-0.28, 0.92]]) {
+      addCyl(g, 0.052, 0.058, 0.032, 12, M.rubberBlack, [fx, 0.016, fz]);
     }
 
-    // --- Lower White Stepped Base Tray (Y: 0.035..0.16) ---
-    // Full chassis floor plate
-    addBox(g, 2.88, 0.045, boxD, M.absOffWhite, [-0.08, 0.058, 0]);
-    // Forward stepped tray extension under front garden bay (Z: 0.88..1.14)
-    addBox(g, 1.88, 0.045, 0.30, M.absWhite, [bayCX, 0.058, 1.00]);
-    addBox(g, 1.88, 0.14, wallT * 0.85, M.absWhite, [bayCX, 0.115, 1.13]);
-    addBox(g, wallT * 0.85, 0.14, 0.30, M.absWhite, [bayLeft - 0.01, 0.115, 1.00]);
-    addBox(g, wallT * 0.85, 0.14, 0.30, M.absWhite, [bayRight + 0.01, 0.115, 1.00]);
-    // Slight step-down white inner skirt behind cutout window
-    addBox(g, bayW - 0.08, 0.03, 0.24, M.absOffWhite, [bayCX, 0.14, 0.96]);
+    // --- A. LEFT SOLID ELECTRONICS TOWER (Y: 0.032..1.02, X: -1.52..-0.48) ---
+    // Floor plate
+    addBox(g, elecW, 0.045, boxD, M.absOffWhite, [elecCX, 0.055, 0]);
+    // Outer left wall (solid full height)
+    addBox(g, wallT, topY - 0.03, boxD, M.absWhite, [elecLeft + wallT / 2, 0.03 + (topY - 0.03) / 2, 0]);
+    // Front wall (solid full height)
+    addBox(g, elecW, topY - 0.03, wallT, M.absWhite, [elecCX, 0.03 + (topY - 0.03) / 2, boxZ1 - wallT / 2]);
+    // Back wall (solid full height)
+    addBox(g, elecW, topY - 0.03, wallT, M.absWhite, [elecCX, 0.03 + (topY - 0.03) / 2, boxZ0 + wallT / 2]);
+    // Inner structural divider wall (supports cantilevered upper deck from left side!)
+    addBox(g, wallT, topY - 0.03, boxD, M.absOffWhite, [elecRight - wallT / 2, 0.03 + (topY - 0.03) / 2, 0]);
+    // Top rim lip framing brown wood lid
+    addBox(g, elecW + 0.04, 0.035, 0.07, M.absOffWhite, [elecCX, topY + 0.005, boxZ1 - 0.01]);
+    addBox(g, elecW + 0.04, 0.035, 0.07, M.absOffWhite, [elecCX, topY + 0.005, boxZ0 + 0.01]);
 
-    // --- Outer White ABS Chassis Walls (hollow interior!) ---
-    // Back full wall
-    addBox(g, 2.88, topY - 0.04, wallT, M.absWhite, [-0.08, 0.04 + (topY - 0.04) / 2, boxZ0 + wallT / 2]);
-    // Left full outer wall (slightly stepped chamfer lip at top)
-    addBox(g, wallT, topY - 0.04, boxD, M.absWhite, [elecLeft + wallT / 2, 0.04 + (topY - 0.04) / 2, 0]);
-    addBox(g, 0.09, 0.045, boxD + 0.04, M.absOffWhite, [elecLeft + 0.025, topY + 0.01, 0]);
-    // Right outer wall (stepped profile: slightly lower at rear-right for fan duct)
-    addBox(g, wallT, topY - 0.04, boxD, M.absWhite, [bayRight - wallT / 2, 0.04 + (topY - 0.04) / 2, 0]);
-    addBox(g, 0.09, 0.045, boxD + 0.04, M.absOffWhite, [bayRight - 0.025, topY + 0.01, 0]);
+    // Front-left team plaque
+    addBox(g, 0.78, 0.19, 0.022, M.darkMetal, [elecCX, 0.30, boxZ1 + 0.012]);
+    addMesh(g, new THREE.PlaneGeometry(0.72, 0.155), M.plaque, [elecCX, 0.30, boxZ1 + 0.025]);
 
-    // Interior divider wall between Left Electronics Bay and Right Garden Bay
-    addBox(g, wallT, topY - 0.06, boxD - wallT * 2, M.absOffWhite, [elecRight, 0.06 + (topY - 0.06) / 2, 0]);
+    // Black 12V power adapter block strapped to front-left outer edge (seen clearly in real photos!)
+    const psu = new THREE.Group();
+    psu.position.set(elecRight - 0.02, 0.56, boxZ1 + 0.075);
+    addBox(psu, 0.18, 0.30, 0.13, M.rubberBlack, [0, 0, 0]);
+    addBox(psu, 0.025, 0.025, 0.02, M.ledEmerald, [0.055, 0.10, 0.068]);
+    addCable(psu, [[0, 0.15, 0], [0.02, 0.32, -0.02], [-0.08, 0.36, -0.10]], 0.011, M.rubberBlack);
+    addCable(psu, [[0, -0.15, 0], [0.02, -0.34, 0.04], [0.16, -0.50, 0.12]], 0.011, M.rubberBlack);
+    g.add(psu);
 
-    // Front wall — LEFT solid panel (electronics bay front)
-    addBox(g, elecW, topY - 0.04, wallT, M.absWhite, [elecCX, 0.04 + (topY - 0.04) / 2, boxZ1 - wallT / 2]);
+    // White wall-style rocker switch mounted neatly on left-outer tower wall
+    const sw = new THREE.Group();
+    sw.position.set(elecLeft - 0.032, 0.56, 0.42);
+    addBox(sw, 0.064, 0.22, 0.15, M.switchWhite, [0, 0, 0]);
+    addBox(sw, 0.038, 0.095, 0.068, M.absOffWhite, [-0.026, 0.02, 0], [0, 0, 0.14]);
+    addBox(sw, 0.015, 0.015, 0.028, M.ledRed, [-0.04, -0.055, 0]);
+    g.add(sw);
 
-    // Front wall — RIGHT garden bay with REAL rectangular cutout window!
-    // Left pillar beside cutout
-    addBox(g, 0.30, topY - 0.04, wallT, M.absWhite, [bayLeft + 0.15, 0.04 + (topY - 0.04) / 2, boxZ1 - wallT / 2]);
-    // Right pillar beside cutout
-    addBox(g, 0.30, topY - 0.04, wallT, M.absWhite, [bayRight - 0.15, 0.04 + (topY - 0.04) / 2, boxZ1 - wallT / 2]);
-    // Upper lintel strip above cutout window (Y: 0.72..1.02)
-    addBox(g, bayW - 0.60, 0.30, wallT, M.absWhite, [bayCX, 0.87, boxZ1 - wallT / 2]);
-    // Lower sill strip below cutout window (Y: 0.04..0.24)
-    addBox(g, bayW - 0.60, 0.20, wallT, M.absWhite, [bayCX, 0.14, boxZ1 - wallT / 2]);
-    // Subtle dark rubber trim framing the front rectangular window opening
-    const winW = bayW - 0.60; // 1.24
-    addBox(g, winW, 0.022, wallT + 0.012, M.rubberBlack, [bayCX, 0.715, boxZ1 - wallT / 2]);
-    addBox(g, winW, 0.022, wallT + 0.012, M.rubberBlack, [bayCX, 0.245, boxZ1 - wallT / 2]);
-    addBox(g, 0.022, 0.49, wallT + 0.012, M.rubberBlack, [bayLeft + 0.30, 0.48, boxZ1 - wallT / 2]);
-    addBox(g, 0.022, 0.49, wallT + 0.012, M.rubberBlack, [bayRight - 0.30, 0.48, boxZ1 - wallT / 2]);
+    // --- B. SEPARATE LOWER WHITE CATCH TRAY (Y: 0.032..0.22) ---
+    // Sits cleanly underneath the open pass-through gap, protruding slightly forward to Z=+1.06!
+    const trayZ1 = 1.06;
+    const trayD = trayZ1 - boxZ0; // 1.94
+    const trayCZ = (boxZ0 + trayZ1) / 2; // +0.09
+    // Tray floor plate
+    addBox(g, bayW - 0.02, 0.042, trayD, M.absOffWhite, [bayCX - 0.01, 0.053, trayCZ]);
+    // Tray front stepped/notched lip (exact real bumper silhouette from photos!)
+    addBox(g, 0.36, 0.18, wallT, M.absWhite, [bayLeft + 0.18, 0.13, trayZ1 - wallT / 2]);
+    addBox(g, 0.32, 0.18, wallT, M.absWhite, [bayRight - 0.18, 0.13, trayZ1 - wallT / 2]);
+    addBox(g, 1.16, 0.17, wallT, M.absWhite, [bayCX - 0.01, 0.125, trayZ1 + 0.04]);
+    // Small jog connectors matching stepped front profile
+    addBox(g, wallT, 0.17, 0.09, M.absWhite, [bayLeft + 0.36, 0.125, trayZ1]);
+    addBox(g, wallT, 0.17, 0.09, M.absWhite, [bayRight - 0.36, 0.125, trayZ1]);
+    // Tray outer right wall (low rim Y:0..0.22 ONLY — open above it!)
+    addBox(g, wallT, 0.18, trayD, M.absWhite, [bayRight - 0.025, 0.13, trayCZ]);
+    // Tray back wall (low rim Y:0..0.22 — open pass-through cutout directly above!)
+    addBox(g, bayW - 0.02, 0.18, wallT, M.absWhite, [bayCX - 0.01, 0.13, boxZ0 + wallT / 2]);
 
-    // Front subtle stepped edge bevel / lip along garden bay top rim
-    addBox(g, bayW + 0.04, 0.042, 0.09, M.absOffWhite, [bayCX, topY + 0.01, boxZ1 - 0.02]);
-    addBox(g, bayW + 0.04, 0.042, 0.09, M.absOffWhite, [bayCX, topY + 0.01, boxZ0 + 0.02]);
+    // Inside lower catch tray (authentic details visible straight through the open gap!):
+    // - Small flat light-grey liner panel resting on left side of tray
+    addBox(g, 0.68, 0.014, 0.40, M.absOffWhite, [bayLeft + 0.44, 0.082, -0.34], [0, 0.04, 0]);
+    // - Small brown cardboard cap/riser block in middle of tray
+    addCyl(g, 0.095, 0.105, 0.09, 14, M.cardboard, [bayCX - 0.06, 0.12, 0.08]);
+    addBox(g, 0.28, 0.014, 0.18, M.cardboard, [bayCX - 0.04, 0.17, 0.08], [0.06, 0.24, -0.05]);
+    // - Subtle sand/soil dust patch inside tray
+    addMesh(g, new THREE.PlaneGeometry(0.62, 0.56), M.soilRoots, [bayCX + 0.42, 0.077, 0.26], [-Math.PI / 2, 0, 0.2], { receiveShadow: true, castShadow: false });
 
-    // Waterproof inner tray shelf supporting soil strata inside garden bay (Y: 0.24)
-    // Positioned so cutaway through the front rectangular window exposes lower plumbing & drainage!
-    addBox(g, bayW - 0.12, 0.035, boxD - 0.12, M.enclosureDark, [bayCX, 0.24, 0]);
-    // 4 short inner corner support columns under soil tray
-    for (const [cx, cz] of [[bayLeft + 0.12, -0.72], [bayRight - 0.12, -0.72], [bayLeft + 0.12, 0.72], [bayRight - 0.12, 0.72]]) {
-      addBox(g, 0.06, 0.20, 0.06, M.absOffWhite, [cx, 0.14, cz]);
-    }
+    // Slim rear-right corner support strut connecting lower tray -> cantilevered upper deck
+    // ONLY 0.10 wide at far rear-right edge so front, back, AND right sides stay WIDE OPEN!
+    addBox(g, 0.08, deckBotY - trayTopY + 0.02, 0.08, M.absOffWhite, [bayRight - 0.04, (deckBotY + trayTopY) / 2, boxZ0 + 0.04]);
 
-    // Small front-left nameplate plaque mounted neatly on lower white front wall
-    addBox(g, 0.82, 0.20, 0.024, M.darkMetal, [elecCX, 0.32, boxZ1 + 0.012]);
-    addMesh(g, new THREE.PlaneGeometry(0.76, 0.165), M.plaque, [elecCX, 0.32, boxZ1 + 0.026]);
+    // --- C. UPPER CANTILEVERED DECK (Y: 0.60..1.02) ---
+    // Notice: NO solid front wall or back wall below Y=0.60! Huge open gap Y:0.22..0.60!
+    // Front cantilevered skirt (Y: 0.60..1.02) with stepped center rib matching real photo!
+    addBox(g, bayW, 0.42, wallT, M.absWhite, [bayCX, 0.81, boxZ1 - wallT / 2]);
+    // Stepped outward front molding block in middle (just like media_1797858466929_fbdaba1a.jpg)
+    addBox(g, 0.72, 0.34, 0.06, M.absWhite, [bayCX - 0.08, 0.80, boxZ1 + 0.02]);
+    // Short chrome drain/mist spout protruding downward under upper front lip into open gap!
+    addCyl(g, 0.026, 0.026, 0.22, 12, M.steel, [bayCX + 0.16, 0.54, boxZ1 + 0.06], [0.45, 0, 0]);
+    addCyl(g, 0.018, 0.018, 0.24, 10, M.darkMetal, [bayCX + 0.16, 0.54, boxZ1 + 0.06], [0.45, 0, 0]);
 
-    // --- Rear-Right Cooling Fan Extension Housing (black mini 80mm fan!) ---
+    // Back cantilevered skirt (Y: 0.60..1.02) — HUGE rectangular pass-through hole directly underneath!
+    addBox(g, bayW, 0.42, wallT, M.absWhite, [bayCX, 0.81, boxZ0 + wallT / 2]);
+
+    // Right cantilevered side wall (Y: 0.60..1.02) — completely OPEN underneath down to lower tray!
+    addBox(g, wallT, 0.42, boxD, M.absWhite, [bayRight - wallT / 2, 0.81, 0]);
+
+    // Stepped top rim bezel around upper deck opening
+    addBox(g, bayW + 0.04, 0.036, 0.075, M.absOffWhite, [bayCX, topY + 0.005, boxZ1 - 0.01]);
+    addBox(g, bayW + 0.04, 0.036, 0.075, M.absOffWhite, [bayCX, topY + 0.005, boxZ0 + 0.01]);
+    addBox(g, 0.075, 0.036, boxD, M.absOffWhite, [bayRight - 0.01, topY + 0.005, 0]);
+
+    // Narrow bottom support shelf ONLY under the REAR soil trough (Z: -0.84..0.00)!
+    // Leaves Z: 0.00..+0.84 COMPLETELY OPEN bottom-to-top so looking from above you see STRAIGHT DOWN
+    // into the lower white tray (matching top-down photo media_1797858466954_fd6811ae.jpg!)
+    addBox(g, soilW + 0.08, 0.032, soilD + 0.06, M.absOffWhite, [soilCX, deckBotY + 0.016, soilCZ]);
+    // Inner low retaining lip holding the 3-tier soil bed inside the rear half
+    addBox(g, soilW + 0.06, 0.25, 0.032, M.absOffWhite, [soilCX, deckBotY + 0.14, soilZ1 + 0.016]);
+    addBox(g, 0.032, 0.25, soilD + 0.06, M.absOffWhite, [soilX1 + 0.016, deckBotY + 0.14, soilCZ]);
+
+    // Red/white decorative LED/power wire taped neatly along outer right upper rim (matching real photo!)
+    addCable(g, [[elecRight, 0.90, boxZ1 + 0.03], [bayCX, 0.90, boxZ1 + 0.055], [bayRight + 0.02, 0.90, boxZ1 - 0.02]], 0.008, M.ledRed);
+    addCable(g, [[elecRight, 0.87, boxZ1 + 0.03], [bayCX, 0.87, boxZ1 + 0.055], [bayRight + 0.02, 0.87, boxZ1 - 0.02]], 0.007, M.switchWhite);
+
+    // --- D. DANGLING PASS-THROUGH WIRES & TUBE ACROSS THE OPEN GAP! ---
+    // Twisted red/white probe harness curving through open gap from left tower -> lower tray -> upper rear deck
+    addCable(g, [[-0.48, 0.48, -0.18], [-0.12, 0.28, -0.08], [0.28, 0.25, -0.06], [0.58, 0.44, -0.10], [0.52, 0.64, -0.18]], 0.010, M.ledRed);
+    addCable(g, [[-0.48, 0.46, -0.20], [-0.10, 0.26, -0.10], [0.30, 0.23, -0.08], [0.60, 0.42, -0.12], [0.54, 0.64, -0.20]], 0.008, M.switchWhite);
+    // Clear silicone mist tube hanging gracefully across the pass-through gap
+    addCable(g, [[bayRight + 0.18, 0.42, -0.24], [1.10, 0.26, -0.26], [0.68, 0.30, -0.16], [0.54, 0.62, -0.22]], 0.013, M.siliconeTube);
+
+    // --- E. REAR-RIGHT COOLING FAN EXTENSION WING (mounted on outer right side of upper deck!) ---
     const fanBox = new THREE.Group();
-    fanBox.position.set(bayRight + 0.12, 0.62, -0.52);
-    fanBox.add(makeHollowBox(0.24, 0.42, 0.42, 0.028, M.absOffWhite, { openFront: false }));
-    // Black square fan frame mounted cleanly on outer (+X) face
-    addBox(fanBox, 0.045, 0.34, 0.34, M.enclosureDark, [0.125, 0, 0]);
-    // Dark recessed circular air shroud backing
-    addCyl(fanBox, 0.145, 0.145, 0.028, 22, M.chipBlack, [0.136, 0, 0], [0, 0, Math.PI / 2]);
-    // Spinning 7-blade fan rotor visible cleanly in front of shroud
+    fanBox.position.set(bayRight + 0.12, 0.81, -0.52);
+    fanBox.add(makeHollowBox(0.24, 0.38, 0.42, 0.026, M.absOffWhite, { openFront: false }));
+    // Black square 80mm fan frame mounted cleanly on outer (+X) face
+    addBox(fanBox, 0.045, 0.31, 0.31, M.enclosureDark, [0.125, 0, 0]);
+    addCyl(fanBox, 0.13, 0.13, 0.028, 22, M.chipBlack, [0.136, 0, 0], [0, 0, Math.PI / 2]);
     const blades = new THREE.Group();
     blades.position.set(0.152, 0, 0);
-    addCyl(blades, 0.052, 0.052, 0.036, 14, M.darkMetal, [0, 0, 0], [0, 0, Math.PI / 2]);
+    addCyl(blades, 0.048, 0.048, 0.036, 14, M.darkMetal, [0, 0, 0], [0, 0, Math.PI / 2]);
     for (let i = 0; i < 7; i++) {
       const pivot = new THREE.Group();
       pivot.rotation.x = (i / 7) * Math.PI * 2;
-      addBox(pivot, 0.012, 0.12, 0.044, M.enclosureGray, [0, 0.088, 0], [0, 0.42, 0]);
+      addBox(pivot, 0.012, 0.108, 0.04, M.enclosureGray, [0, 0.08, 0], [0, 0.42, 0]);
       blades.add(pivot);
     }
     fanBox.add(blades);
     anim.fanBlades = blades;
-    // Wire finger guard rings outside spinning blades
-    addMesh(fanBox, new THREE.TorusGeometry(0.145, 0.008, 6, 22), M.steel, [0.172, 0, 0], [0, Math.PI / 2, 0]);
-    addMesh(fanBox, new THREE.TorusGeometry(0.095, 0.007, 6, 18), M.steel, [0.172, 0, 0], [0, Math.PI / 2, 0]);
-    addBox(fanBox, 0.010, 0.30, 0.010, M.steel, [0.172, 0, 0]);
-    addBox(fanBox, 0.010, 0.010, 0.30, M.steel, [0.172, 0, 0]);
+    // Wire finger guard rings + cross outside spinning blades
+    addMesh(fanBox, new THREE.TorusGeometry(0.132, 0.008, 6, 22), M.steel, [0.172, 0, 0], [0, Math.PI / 2, 0]);
+    addMesh(fanBox, new THREE.TorusGeometry(0.085, 0.007, 6, 18), M.steel, [0.172, 0, 0], [0, Math.PI / 2, 0]);
+    addBox(fanBox, 0.010, 0.27, 0.010, M.steel, [0.172, 0, 0]);
+    addBox(fanBox, 0.010, 0.010, 0.27, M.steel, [0.172, 0, 0]);
     g.add(fanBox);
 
-    // --- Right Outer Wall Hardware: White Rocker Switch + Black Power Adapter Block ---
-    // White wall-style rocker switch near front-right
-    const sw = new THREE.Group();
-    sw.position.set(bayRight + 0.036, 0.56, 0.48);
-    addBox(sw, 0.068, 0.24, 0.16, M.switchWhite, [0, 0, 0]);
-    addBox(sw, 0.042, 0.10, 0.072, M.absOffWhite, [0.028, 0.02, 0], [0, 0, -0.14]);
-    addBox(sw, 0.016, 0.016, 0.032, M.ledRed, [0.042, -0.06, 0]);
-    g.add(sw);
-
-    // Black 12V DC power adapter block mounted beside lower right wall
-    const psu = new THREE.Group();
-    psu.position.set(bayRight + 0.08, 0.26, 0.46);
-    addBox(psu, 0.14, 0.28, 0.20, M.rubberBlack, [0, 0, 0]);
-    addBox(psu, 0.02, 0.03, 0.03, M.ledEmerald, [0.072, 0.08, 0.05]);
-    addCable(psu, [[0, 0.14, 0], [0, 0.24, 0.02], [-0.06, 0.30, 0.02]], 0.012, M.rubberBlack);
-    addCable(psu, [[0, -0.12, -0.08], [0.06, -0.22, -0.28], [0.12, -0.22, -0.58]], 0.011, M.rubberBlack);
-    g.add(psu);
-
-    // Small shelf platform on right supporting clear plastic water bottle reservoir
-    addBox(g, 0.44, 0.04, 0.44, M.absOffWhite, [bayRight + 0.24, 0.03, -0.04]);
+    // Small side shelf at right edge of lower tray for clear PET water bottle
+    addBox(g, 0.40, 0.038, 0.42, M.absOffWhite, [bayRight + 0.22, 0.035, 0.08]);
 
     registerPart("garden-frame", "structure-soil", g, [0, -0.16, 0]);
   }
 
-  // 1b. soil-drainage (Y = 0.26..0.38 inside right garden bay)
+  // 1b. soil-drainage (compact shallow bottom layer inside UPPER rear deck: Y = 0.63..0.70)
   {
     const g = new THREE.Group();
-    addBox(g, bayW - 0.14, 0.12, boxD - 0.16, M.soilDrainage, [bayCX, 0.32, 0]);
-    // Perforated horizontal drain pipe
-    addCyl(g, 0.038, 0.038, bayW - 0.26, 14, M.drainPipe, [bayCX, 0.31, -0.22], [0, 0, Math.PI / 2]);
-    // Instanced 3D pebbles & LECA clay balls
-    const pebbleGeo = new THREE.DodecahedronGeometry(0.036, 0);
-    const greyInst = new THREE.InstancedMesh(pebbleGeo, M.pebbleGrey, 36);
-    const clayInst = new THREE.InstancedMesh(pebbleGeo, M.pebbleClay, 28);
+    addBox(g, soilW, 0.07, soilD, M.soilDrainage, [soilCX, 0.665, soilCZ]);
+    addCyl(g, 0.026, 0.026, soilW - 0.14, 12, M.drainPipe, [soilCX, 0.66, soilCZ - 0.16], [0, 0, Math.PI / 2]);
+    const pebbleGeo = new THREE.DodecahedronGeometry(0.026, 0);
+    const greyInst = new THREE.InstancedMesh(pebbleGeo, M.pebbleGrey, 28);
+    const clayInst = new THREE.InstancedMesh(pebbleGeo, M.pebbleClay, 22);
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < 36; i++) {
-      dummy.position.set(bayLeft + 0.16 + rng() * (bayW - 0.32), 0.275 + rng() * 0.085, (rng() - 0.5) * 1.44);
+    for (let i = 0; i < 28; i++) {
+      dummy.position.set(soilX0 + 0.08 + rng() * (soilW - 0.16), 0.64 + rng() * 0.05, soilZ0 + 0.08 + rng() * (soilD - 0.16));
       dummy.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-      dummy.scale.set(0.8 + rng() * 0.9, 0.55 + rng() * 0.55, 0.8 + rng() * 0.9);
+      dummy.scale.set(0.8 + rng() * 0.8, 0.5 + rng() * 0.5, 0.8 + rng() * 0.8);
       dummy.updateMatrix();
       greyInst.setMatrixAt(i, dummy.matrix);
     }
-    for (let i = 0; i < 28; i++) {
-      dummy.position.set(bayLeft + 0.16 + rng() * (bayW - 0.32), 0.275 + rng() * 0.085, (rng() - 0.5) * 1.44);
+    for (let i = 0; i < 22; i++) {
+      dummy.position.set(soilX0 + 0.08 + rng() * (soilW - 0.16), 0.64 + rng() * 0.05, soilZ0 + 0.08 + rng() * (soilD - 0.16));
       dummy.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-      const s = 0.65 + rng() * 0.65;
+      const s = 0.65 + rng() * 0.55;
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       clayInst.setMatrixAt(i, dummy.matrix);
@@ -360,45 +408,39 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     greyInst.instanceMatrix.needsUpdate = true;
     clayInst.instanceMatrix.needsUpdate = true;
     g.add(greyInst, clayInst);
-    registerPart("soil-drainage", "structure-soil", g, [0, -0.44, 0]);
+    registerPart("soil-drainage", "structure-soil", g, [0, -0.34, 0]);
   }
 
-  // 1c. soil-bed-roots (Y = 0.38..0.54)
+  // 1c. soil-bed-roots (Y = 0.70..0.79 inside upper rear deck)
   {
     const g = new THREE.Group();
-    addBox(g, bayW - 0.14, 0.16, boxD - 0.16, M.soilRoots, [bayCX, 0.46, 0]);
-    // Thin geotextile filter mat between roots and drainage
-    addBox(g, bayW - 0.16, 0.012, boxD - 0.18, M.enclosureGray, [bayCX, 0.382, 0]);
-    // 3D branching roots
-    const rootSpots = [
-      [-0.08, -0.34], [0.42, -0.44], [0.92, -0.32], [0.76, 0.06],
-      [-0.12, 0.36], [0.98, 0.42],
-    ];
+    addBox(g, soilW, 0.09, soilD, M.soilRoots, [soilCX, 0.745, soilCZ]);
+    addBox(g, soilW - 0.02, 0.010, soilD - 0.02, M.enclosureGray, [soilCX, 0.702, soilCZ]);
+    const rootSpots = [[-0.14, -0.46], [0.28, -0.52], [0.68, -0.26]];
     for (const [rx, rz] of rootSpots) {
       for (let b = 0; b < 5; b++) {
         const ang = (b / 5) * Math.PI * 2 + rng() * 0.5;
-        const reach = 0.14 + rng() * 0.18;
+        const reach = 0.11 + rng() * 0.13;
         addCable(
           g,
           [
-            [rx, 0.54, rz],
-            [rx + Math.cos(ang) * reach * 0.55, 0.47 - rng() * 0.03, rz + Math.sin(ang) * reach * 0.55],
-            [rx + Math.cos(ang + 0.25) * reach, 0.40 - rng() * 0.02, rz + Math.sin(ang + 0.25) * reach],
+            [rx, 0.79, rz],
+            [rx + Math.cos(ang) * reach * 0.55, 0.75, rz + Math.sin(ang) * reach * 0.55],
+            [rx + Math.cos(ang + 0.25) * reach, 0.71, rz + Math.sin(ang + 0.25) * reach],
           ],
-          0.007 + rng() * 0.004,
+          0.006 + rng() * 0.003,
           M.rootFiber
         );
       }
     }
-    // Moisture / NPK particles inside root layer
-    const pCount = 56;
+    const pCount = 42;
     const pPos = new Float32Array(pCount * 3);
     const pCol = new Float32Array(pCount * 3);
     const pal = [new THREE.Color(0x38bdf8), new THREE.Color(0xa78bfa), new THREE.Color(0xf472b6), new THREE.Color(0xfb923c)];
     for (let i = 0; i < pCount; i++) {
-      const px = bayLeft + 0.16 + rng() * (bayW - 0.32);
-      const py = 0.40 + rng() * 0.14;
-      const pz = (rng() - 0.5) * 1.42;
+      const px = soilX0 + 0.08 + rng() * (soilW - 0.16);
+      const py = 0.71 + rng() * 0.075;
+      const pz = soilZ0 + 0.08 + rng() * (soilD - 0.16);
       pPos[i * 3] = px; pPos[i * 3 + 1] = py; pPos[i * 3 + 2] = pz;
       anim.soilParticleBase.push({ x: px, y: py, z: pz, ph: rng() * Math.PI * 2 });
       const c = pal[i % pal.length];
@@ -408,141 +450,116 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
     pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
     const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({
-      size: 0.044,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.85,
-      clippingPlanes,
-      depthWrite: false,
+      size: 0.036, vertexColors: true, transparent: true, opacity: 0.85, clippingPlanes, depthWrite: false,
     }));
     pts.userData.noRaycast = true;
     g.add(pts);
     anim.soilParticles = pts;
-    registerPart("soil-bed-roots", "structure-soil", g, [0, -0.14, 0]);
+    registerPart("soil-bed-roots", "structure-soil", g, [0, -0.10, 0]);
   }
 
-  // 1d. soil-bed-top (Y = 0.54..0.68) + lush seedlings & hero pest leaf inside white garden bay
+  // 1d. soil-bed-top (Y = 0.79..0.86 inside upper rear deck) + lush compact seedlings & hero pest leaf
   {
     const g = new THREE.Group();
-    addBox(g, bayW - 0.14, 0.14, boxD - 0.16, M.soilTop, [bayCX, 0.61, 0]);
+    addBox(g, soilW, 0.07, soilD, M.soilTop, [soilCX, 0.825, soilCZ]);
 
-    const leafGeo = createLeafGeometry(0.24, 0.13, 0.048);
-    const smallLeafGeo = createLeafGeometry(0.16, 0.09, 0.035);
-    const heroPestLeafGeo = createLeafGeometry(0.32, 0.19, 0.05);
+    const leafGeo = createLeafGeometry(0.20, 0.11, 0.042);
+    const smallLeafGeo = createLeafGeometry(0.14, 0.08, 0.03);
+    const heroPestLeafGeo = createLeafGeometry(0.28, 0.16, 0.046);
 
-    function addPlant(x, z, { height = 0.38, kind = "herb", leafCount = 8, heroPest = false } = {}) {
+    function addPlant(x, z, { height = 0.30, kind = "herb", leafCount = 7, heroPest = false } = {}) {
       const p = new THREE.Group();
-      p.position.set(x, 0.68, z);
+      p.position.set(x, 0.86, z);
       const stemCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3((rng() - 0.5) * 0.04, height * 0.5, (rng() - 0.5) * 0.04),
-        new THREE.Vector3((rng() - 0.5) * 0.06, height, (rng() - 0.5) * 0.06),
+        new THREE.Vector3((rng() - 0.5) * 0.03, height * 0.5, (rng() - 0.5) * 0.03),
+        new THREE.Vector3((rng() - 0.5) * 0.05, height, (rng() - 0.5) * 0.05),
       ]);
-      addMesh(p, new THREE.TubeGeometry(stemCurve, 9, 0.017, 6, false), M.stem);
+      addMesh(p, new THREE.TubeGeometry(stemCurve, 9, 0.015, 6, false), M.stem);
       for (let i = 0; i < leafCount; i++) {
         const frac = 0.25 + (i / leafCount) * 0.72;
         const pt = stemCurve.getPoint(frac);
-        const lm = addMesh(
+        addMesh(
           p,
           kind === "lettuce" ? leafGeo : smallLeafGeo,
           i % 3 === 0 ? M.leafBright : M.leaf,
           [pt.x, pt.y, pt.z],
-          [0.28 + (1 - frac) * 0.36, i * 2.399 + rng() * 0.3, (rng() - 0.5) * 0.16]
+          [0.28 + (1 - frac) * 0.34, i * 2.399 + rng() * 0.3, (rng() - 0.5) * 0.15]
         );
-        if (kind === "lettuce") lm.scale.setScalar(0.95 + rng() * 0.2);
       }
       if (kind === "tomato") {
-        addCyl(p, 0.011, 0.014, height + 0.18, 6, M.woodCut, [0.05, (height + 0.18) / 2, -0.03]);
+        addCyl(p, 0.01, 0.012, height + 0.14, 6, M.woodCut, [0.04, (height + 0.14) / 2, -0.02]);
         for (let t = 0; t < 3; t++) {
           const ang = t * 2.1 + 0.3;
-          addMesh(p, new THREE.SphereGeometry(0.036, 10, 8), t === 1 ? M.tomatoGreen : M.tomatoRed, [Math.cos(ang) * 0.09, height * (0.45 + t * 0.14), Math.sin(ang) * 0.09]);
+          addMesh(p, new THREE.SphereGeometry(0.03, 10, 8), t === 1 ? M.tomatoGreen : M.tomatoRed, [Math.cos(ang) * 0.075, height * (0.45 + t * 0.14), Math.sin(ang) * 0.075]);
         }
       } else if (kind === "chili") {
         for (let c = 0; c < 3; c++) {
           const ang = c * 1.9 + 0.4;
-          const ch = addCyl(p, 0.006, 0.017, 0.085, 8, M.chiliRed, [Math.cos(ang) * 0.09, height * (0.48 + c * 0.1), Math.sin(ang) * 0.09], [0.22, ang, 0.14]);
+          const ch = addCyl(p, 0.005, 0.015, 0.075, 8, M.chiliRed, [Math.cos(ang) * 0.075, height * (0.48 + c * 0.1), Math.sin(ang) * 0.075], [0.22, ang, 0.14]);
           ch.rotation.x = Math.PI + 0.22;
         }
       }
       if (heroPest) {
-        addMesh(p, heroPestLeafGeo, M.leafPest, [0.02, 0.18, 0.03], [0.20, 0.38, -0.05], { name: "hero-pest-leaf" });
+        addMesh(p, heroPestLeafGeo, M.leafPest, [0.02, 0.14, 0.02], [0.20, 0.38, -0.05], { name: "hero-pest-leaf" });
       }
       g.add(p);
       anim.swayPlants.push({ group: p, phase: rng() * Math.PI * 2, amp: 0.02 + rng() * 0.012 });
     }
 
-    addPlant(-0.08, -0.34, { height: 0.42, kind: "tomato", leafCount: 9 });
-    addPlant(0.42, -0.44, { height: 0.38, kind: "chili", leafCount: 8 });
-    addPlant(0.92, -0.32, { height: 0.36, kind: "tomato", leafCount: 9 });
-    addPlant(-0.12, 0.36, { height: 0.20, kind: "lettuce", leafCount: 6 });
-    addPlant(0.98, 0.42, { height: 0.20, kind: "lettuce", leafCount: 6 });
-    // Hero plant aligned cleanly under OV5640 AI camera frustum
-    addPlant(0.76, 0.06, { height: 0.36, kind: "chili", leafCount: 8, heroPest: true });
+    addPlant(-0.14, -0.46, { height: 0.32, kind: "tomato", leafCount: 8 });
+    addPlant(0.28, -0.52, { height: 0.28, kind: "chili", leafCount: 7 });
+    addPlant(-0.18, -0.18, { height: 0.18, kind: "lettuce", leafCount: 6 });
+    // Hero plant directly under OV5640 AI camera frustum
+    addPlant(0.68, -0.22, { height: 0.30, kind: "chili", leafCount: 7, heroPest: true });
 
-    registerPart("soil-bed-top", "structure-soil", g, [0, 0.26, 0]);
+    registerPart("soil-bed-top", "structure-soil", g, [0, 0.22, 0]);
   }
 
   // =========================================================================
-  // 2. SUBSYSTEM: main-controller
-  //    Left Electronics Bay (X: -1.52..-0.48) topped by warm brown wood lid!
-  //    Inside: cardboard insulator base, green perfboards, blue DC-DC Buck
-  //    converter with glowing 7-seg voltage readout, ESP32-WROOM-32, OLED,
-  //    red/white/blue jumper wires, DHT11 on inner wall, MH-RD rain sensor at
-  //    outer top edge next to brown wood lid.
+  // 2. SUBSYSTEM: main-controller (Left Solid Tower under Brown Wood Lid)
   // =========================================================================
 
-  // 2a. main-box (brown wood-grain top lid + cardboard base + green perfboards + blue Buck 12.0V!)
+  // 2a. main-box (brown wood-grain lid + cardboard insulator + green perfboards + blue Buck 12.0V!)
   {
     const g = new THREE.Group();
-    // Warm brown beveled wood-grain lid panel sitting neatly over left electronics bay
-    // Slightly translucent? No, keep solid wood lid raised slightly on front-hinge or clean flush
-    // Wait: user photos show brown wood lid sitting flat on top of left bay; when sliced or exploded,
-    // all perfboards/Buck/ESP32/OLED appear crisply inside!
+    // Warm brown beveled wood-grain lid covering left electronics bay
     addBox(g, elecW + 0.04, 0.036, boxD - 0.04, M.wood, [elecCX, topY + 0.018, 0]);
-    // Thin dark bevel edge band around wood lid
     addBox(g, elecW + 0.05, 0.012, boxD - 0.03, M.woodCut, [elecCX, topY + 0.004, 0]);
-    // Small lift notch / finger slot along divider seam
-    addBox(g, 0.08, 0.018, 0.14, M.enclosureDark, [elecRight - 0.04, topY + 0.034, 0.18]);
+    addBox(g, 0.08, 0.018, 0.14, M.enclosureDark, [elecRight - 0.05, topY + 0.034, 0.18]);
 
-    // Cardboard insulator sheet on bay floor (matches real close-up photo!)
-    addBox(g, elecW - 0.12, 0.018, boxD - 0.16, M.cardboard, [elecCX, 0.10, 0]);
+    // Cardboard insulator sheet on tower floor
+    addBox(g, elecW - 0.12, 0.018, boxD - 0.16, M.cardboard, [elecCX, 0.098, 0]);
 
-    // Perforated green perfboard #1 (main controller carrier, rear-left)
-    addBox(g, 0.72, 0.018, 0.56, M.perfboard, [elecCX - 0.04, 0.18, -0.32]);
-    // Brass/nylon standoffs lifting perfboards off cardboard
+    // Perforated green perfboard #1 (main controller carrier, rear)
+    addBox(g, 0.72, 0.018, 0.56, M.perfboard, [elecCX - 0.03, 0.18, -0.32]);
     for (const [sx, sz] of [[-1.34, -0.54], [-0.72, -0.54], [-1.34, -0.08], [-0.72, -0.08]]) {
       addCyl(g, 0.012, 0.012, 0.08, 6, M.brass, [sx, 0.14, sz]);
     }
+    // Perforated green perfboard #2 (power & Buck converter, front)
+    addBox(g, 0.70, 0.018, 0.52, M.perfboard, [elecCX - 0.03, 0.18, 0.34]);
 
-    // Perforated green perfboard #2 (power distribution & headers, front-left)
-    addBox(g, 0.70, 0.018, 0.52, M.perfboard, [elecCX - 0.04, 0.18, 0.34]);
-
-    // Iconic BLUE DC-DC Buck converter module with 3-digit glowing BLUE 7-segment display!
+    // Blue DC-DC Buck converter with glowing BLUE 7-segment "12.0 V" display
     const buck = new THREE.Group();
     buck.position.set(elecCX + 0.14, 0.24, 0.34);
     addBox(buck, 0.34, 0.022, 0.22, M.pcbBlue, [0, -0.02, 0]);
     addMesh(buck, new THREE.PlaneGeometry(0.18, 0.09), M.buckDisplay, [-0.04, 0.022, 0.01], [-Math.PI / 2, 0, 0]);
     addBox(buck, 0.20, 0.032, 0.11, M.chipBlack, [-0.04, 0.005, 0.01]);
-    // Toroid copper inductor + 2 electrolytic caps + blue trimpot
     addMesh(buck, new THREE.TorusGeometry(0.036, 0.016, 8, 16), M.copper, [0.10, 0.012, -0.04], [Math.PI / 2, 0, 0]);
     addCyl(buck, 0.026, 0.026, 0.068, 12, M.enclosureDark, [0.11, 0.016, 0.055]);
     addCyl(buck, 0.026, 0.026, 0.068, 12, M.enclosureDark, [-0.14, 0.016, -0.055]);
-    addBox(buck, 0.04, 0.042, 0.024, M.pcbBlue, [0.04, 0.01, -0.07]);
     g.add(buck);
 
-    // Classic red / white / blue Dupont jumper wires tying boards together
+    // Classic red/white/blue Dupont jumper wires
     addCable(g, [[-1.18, 0.22, 0.16], [-1.14, 0.34, -0.04], [-1.06, 0.23, -0.22]], 0.008, M.ledRed);
     addCable(g, [[-1.08, 0.22, 0.18], [-0.98, 0.36, -0.02], [-0.92, 0.23, -0.20]], 0.008, M.switchWhite);
     addCable(g, [[-0.96, 0.22, 0.18], [-0.88, 0.32, 0.02], [-0.82, 0.23, -0.18]], 0.008, M.ledCyan);
-    addCable(g, [[-0.78, 0.22, 0.26], [-0.62, 0.28, 0.18], [-0.46, 0.24, 0.12]], 0.009, M.ledRed);
-
-    // Side cable grommet passing wiring through divider wall into garden bay
-    addCyl(g, 0.042, 0.042, 0.08, 12, M.rubberBlack, [elecRight, 0.38, 0.12], [0, 0, Math.PI / 2]);
+    addCyl(g, 0.040, 0.040, 0.075, 12, M.rubberBlack, [elecRight, 0.48, -0.18], [0, 0, Math.PI / 2]);
 
     registerPart("main-box", "main-controller", g, [-0.12, 0.32, 0]);
   }
 
-  // 2b. main-esp32 (ESP32-WROOM-32 socketed on rear green perfboard inside left bay)
+  // 2b. main-esp32
   {
     const g = new THREE.Group();
     g.position.set(elecCX - 0.10, 0.25, -0.32);
@@ -557,7 +574,7 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("main-esp32", "main-controller", g, [-0.18, 0.14, -0.18]);
   }
 
-  // 2c. main-oled (SSD1306 mounted facing outward on upper-left front panel window)
+  // 2c. main-oled
   {
     const g = new THREE.Group();
     g.position.set(elecCX, 0.68, boxZ1 + 0.008);
@@ -569,23 +586,22 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("main-oled", "main-controller", g, [0, 0.16, 0.38]);
   }
 
-  // 2d. main-setup-btn (tactile push button recessed next to OLED on front panel)
+  // 2d. main-setup-btn
   {
     const g = new THREE.Group();
-    g.position.set(elecCX + 0.32, 0.68, boxZ1 + 0.015);
-    addCyl(g, 0.042, 0.042, 0.045, 16, M.brass, [0, 0, 0], [Math.PI / 2, 0, 0]);
-    addCyl(g, 0.028, 0.028, 0.032, 16, M.ledEmerald, [0, 0, 0.026], [Math.PI / 2, 0, 0]);
-    addBox(g, 0.075, 0.075, 0.022, M.pcbGreen, [0, 0, -0.03]);
+    g.position.set(elecCX + 0.31, 0.68, boxZ1 + 0.015);
+    addCyl(g, 0.040, 0.040, 0.045, 16, M.brass, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    addCyl(g, 0.026, 0.026, 0.032, 16, M.ledEmerald, [0, 0, 0.026], [Math.PI / 2, 0, 0]);
+    addBox(g, 0.072, 0.072, 0.022, M.pcbGreen, [0, 0, -0.03]);
     registerPart("main-setup-btn", "main-controller", g, [0.24, 0.12, 0.32]);
   }
 
-  // 2e. sensor-dht11 (classic blue DHT11 mounted on INNER divider wall inside bay!)
+  // 2e. sensor-dht11 (mounted on inner divider wall inside left bay)
   {
     const g = new THREE.Group();
     g.position.set(elecRight - 0.085, 0.72, -0.10);
     g.rotation.y = -Math.PI / 2;
-    const shell = makeHollowBox(0.14, 0.19, 0.085, 0.012, M.dhtBlue, { openFront: true });
-    g.add(shell);
+    g.add(makeHollowBox(0.14, 0.19, 0.085, 0.012, M.dhtBlue, { openFront: true }));
     for (let i = 0; i < 4; i++) {
       addBox(g, 0.11, 0.010, 0.016, M.dhtBlue, [0, -0.055 + i * 0.038, 0.038]);
     }
@@ -595,157 +611,131 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("sensor-dht11", "main-controller", g, [0.06, 0.18, 0.08]);
   }
 
-  // 2f. sensor-soil-moist (capacitive blade probe plunged into garden bay topsoil)
+  // 2f. sensor-soil-moist (plunged into upper rear soil trough)
   {
     const g = new THREE.Group();
-    g.position.set(-0.22, 0.68, 0.56);
-    addBox(g, 0.09, 0.10, 0.028, M.enclosureDark, [0, 0.10, 0]);
-    addBox(g, 0.07, 0.34, 0.014, M.pcbBlack, [0, -0.10, 0]);
-    addBox(g, 0.018, 0.26, 0.017, M.copper, [-0.016, -0.11, 0]);
-    addBox(g, 0.018, 0.26, 0.017, M.copper, [0.016, -0.11, 0]);
-    addCable(g, [[0, 0.15, 0], [-0.14, 0.20, 0.02], [-0.28, 0.08, -0.04]], 0.008, M.rubberBlack);
+    g.position.set(-0.28, 0.85, -0.34);
+    addBox(g, 0.08, 0.09, 0.026, M.enclosureDark, [0, 0.09, 0]);
+    addBox(g, 0.06, 0.24, 0.013, M.pcbBlack, [0, -0.06, 0]);
+    addBox(g, 0.016, 0.18, 0.015, M.copper, [-0.014, -0.07, 0]);
+    addBox(g, 0.016, 0.18, 0.015, M.copper, [0.014, -0.07, 0]);
+    addCable(g, [[0, 0.13, 0], [-0.14, 0.16, 0.02], [-0.22, 0.05, 0.06]], 0.008, M.rubberBlack);
     registerPart("sensor-soil-moist", "main-controller", g, [-0.10, 0.24, -0.08]);
   }
 
-  // 2g. sensor-rain (MH-RD raindrop plate mounted protruding right at outer top edge next to brown wood lid!)
+  // 2g. sensor-rain (MH-RD raindrop plate protruding at outer rear-left top edge next to brown wood lid!)
   {
     const g = new THREE.Group();
-    g.position.set(-1.58, 1.07, 0.26);
-    // Angled bracket gripping left outer rim right beside brown wood lid
-    addBox(g, 0.14, 0.026, 0.09, M.darkMetal, [0.07, -0.03, 0]);
+    g.position.set(-1.38, 1.07, -0.94);
+    addBox(g, 0.09, 0.026, 0.14, M.darkMetal, [0, -0.03, 0.07]);
     const plate = new THREE.Group();
-    plate.rotation.set(0, 0, 0.38);
-    addBox(plate, 0.22, 0.018, 0.30, M.pcbBlue, [0, 0, 0]);
-    addMesh(plate, new THREE.PlaneGeometry(0.20, 0.28), M.rainPlate, [0, 0.011, 0], [-Math.PI / 2, 0, 0]);
+    plate.rotation.set(-0.34, 0, 0);
+    addBox(plate, 0.26, 0.018, 0.22, M.pcbBlue, [0, 0, 0]);
+    addMesh(plate, new THREE.PlaneGeometry(0.24, 0.20), M.rainPlate, [0, 0.011, 0], [-Math.PI / 2, 0, 0]);
     const glowMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0,
-      clippingPlanes,
-      side: THREE.DoubleSide,
-      depthWrite: false,
+      color: 0x38bdf8, transparent: true, opacity: 0, clippingPlanes, side: THREE.DoubleSide, depthWrite: false,
     });
     anim.rainGlowMat = glowMat;
-    addMesh(plate, new THREE.PlaneGeometry(0.23, 0.31), glowMat, [0, 0.015, 0], [-Math.PI / 2, 0, 0], { noRaycast: true });
+    addMesh(plate, new THREE.PlaneGeometry(0.27, 0.23), glowMat, [0, 0.015, 0], [-Math.PI / 2, 0, 0], { noRaycast: true });
     g.add(plate);
-    registerPart("sensor-rain", "main-controller", g, [-0.34, 0.24, 0.06]);
+    registerPart("sensor-rain", "main-controller", g, [-0.24, 0.24, -0.24]);
   }
 
-  // 2h. sensor-ldr (CdS photoresistor dome on front-left top corner of electronics bay)
+  // 2h. sensor-ldr
   {
     const g = new THREE.Group();
-    g.position.set(-1.34, 1.06, -0.62);
-    addCyl(g, 0.056, 0.062, 0.038, 16, M.enclosureDark, [0, 0.01, 0]);
-    addBox(g, 0.06, 0.010, 0.06, M.pcbBlue, [0, 0.03, 0]);
-    addCyl(g, 0.028, 0.028, 0.012, 14, M.fpcOrange, [0, 0.042, 0]);
-    addMesh(g, new THREE.SphereGeometry(0.054, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.glassClear, [0, 0.026, 0], [0, 0, 0], { noRaycast: true });
-    registerPart("sensor-ldr", "main-controller", g, [-0.24, 0.30, -0.22]);
+    g.position.set(-1.34, 1.06, 0.62);
+    addCyl(g, 0.054, 0.060, 0.036, 16, M.enclosureDark, [0, 0.01, 0]);
+    addBox(g, 0.056, 0.010, 0.056, M.pcbBlue, [0, 0.028, 0]);
+    addCyl(g, 0.026, 0.026, 0.012, 14, M.fpcOrange, [0, 0.04, 0]);
+    addMesh(g, new THREE.SphereGeometry(0.052, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.glassClear, [0, 0.024, 0], [0, 0, 0], { noRaycast: true });
+    registerPart("sensor-ldr", "main-controller", g, [-0.24, 0.30, 0.22]);
   }
 
   // =========================================================================
   // 3. SUBSYSTEM: auto-roof
-  //    Real prototype mechanism: 2 parallel horizontal chrome linear steel rods
-  //    spanning left-to-right protruding slightly past BOTH white walls + black
-  //    GT2 timing belt + NEMA14 pulley + limit switches D33/D32 + slightly-wrinkled
-  //    translucent clear PE plastic sheet canopy!
+  //    2 horizontal chrome linear rods protruding past BOTH walls + black GT2
+  //    timing belt + NEMA14 pulley + D33/D32 limit switches + crinkled PE sheet
   // =========================================================================
-  const railY = 1.24;
+  const railY = 1.16;
   const railZFront = 0.72;
   const railZBack = -0.72;
 
-  // 3a. roof-rails-screw (short white riser blocks + 2 chrome rods + black GT2 timing belt + right idler)
+  // 3a. roof-rails-screw
   {
     const g = new THREE.Group();
-    // 4 low-profile ABS rail mount brackets sitting cleanly on top rim corners
     for (const [bx, bz] of [[elecLeft + 0.04, railZFront], [elecLeft + 0.04, railZBack], [bayRight - 0.04, railZFront], [bayRight - 0.04, railZBack]]) {
-      addBox(g, 0.11, 0.24, 0.12, M.absOffWhite, [bx, 1.13, bz]);
-      addBox(g, 0.12, 0.04, 0.14, M.darkMetal, [bx, 1.24, bz]);
+      addBox(g, 0.11, 0.18, 0.12, M.absOffWhite, [bx, 1.08, bz]);
+      addBox(g, 0.12, 0.04, 0.14, M.darkMetal, [bx, railY, bz]);
     }
-    // 2 parallel round chrome/stainless linear rods protruding slightly past left & right walls!
-    const rodLen = 3.24;
+    const rodLen = 3.36;
     const rodCX = -0.08;
     addCyl(g, 0.020, 0.020, rodLen, 16, M.steel, [rodCX, railY, railZFront], [0, 0, Math.PI / 2]);
     addCyl(g, 0.020, 0.020, rodLen, 16, M.steel, [rodCX, railY, railZBack], [0, 0, Math.PI / 2]);
-    // Dark rubber end-caps on protruding rod tips
     for (const ex of [rodCX - rodLen / 2, rodCX + rodLen / 2]) {
-      addCyl(g, 0.024, 0.024, 0.045, 12, M.rubberBlack, [ex, railY, railZFront], [0, 0, Math.PI / 2]);
-      addCyl(g, 0.024, 0.024, 0.045, 12, M.rubberBlack, [ex, railY, railZBack], [0, 0, Math.PI / 2]);
+      addCyl(g, 0.024, 0.024, 0.042, 12, M.rubberBlack, [ex, railY, railZFront], [0, 0, Math.PI / 2]);
+      addCyl(g, 0.024, 0.024, 0.042, 12, M.rubberBlack, [ex, railY, railZBack], [0, 0, Math.PI / 2]);
     }
-
-    // Black GT2 timing belt loop running parallel to front rod (drive pulley left <-> idler right)
+    // Black GT2 timing belt running parallel to front rod
     const beltZ = railZFront - 0.11;
-    const beltSpan = 2.86;
-    addBox(g, beltSpan, 0.014, 0.028, M.beltBlack, [-0.08, railY + 0.046, beltZ]);
-    addBox(g, beltSpan, 0.014, 0.028, M.beltBlack, [-0.08, railY - 0.046, beltZ]);
-    // Right idler pulley wheel
+    addBox(g, 2.86, 0.014, 0.026, M.beltBlack, [-0.08, railY + 0.042, beltZ]);
+    addBox(g, 2.86, 0.014, 0.026, M.beltBlack, [-0.08, railY - 0.042, beltZ]);
     const idler = new THREE.Group();
     idler.position.set(1.34, railY, beltZ);
-    addCyl(idler, 0.048, 0.048, 0.042, 16, M.aluminum, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    addCyl(idler, 0.045, 0.045, 0.042, 16, M.aluminum, [0, 0, 0], [Math.PI / 2, 0, 0]);
     addCyl(idler, 0.018, 0.018, 0.056, 10, M.steel, [0, 0, 0], [Math.PI / 2, 0, 0]);
     g.add(idler);
     anim.beltRollerRight = idler;
-    // Idler mount bracket
-    addBox(g, 0.08, 0.18, 0.06, M.darkMetal, [1.34, 1.15, beltZ - 0.02]);
-
+    addBox(g, 0.08, 0.14, 0.06, M.darkMetal, [1.34, 1.09, beltZ - 0.02]);
     registerPart("roof-rails-screw", "auto-roof", g, [0, -0.04, 0]);
   }
 
-  // 3b. roof-canopy (slim aluminum slider frame + translucent slightly-wrinkled clear PE plastic sheet!)
+  // 3b. roof-canopy (add slider BEFORE registerPart so every mesh is tagged!)
   {
     const g = new THREE.Group();
     const slider = new THREE.Group();
-    // Covers right garden bay (X: -0.46..+1.36) when closed (roofOpen=0);
-    // slides left (-1.04m) over brown wood lid when OPEN!
     const sheetW = 1.82;
-    const sheetCX = bayCX; // +0.44
+    const sheetCX = bayCX; // +0.44 (closed over right deck; slides -1.04 left over wood lid when open!)
     const sheetD = 1.48;
-    // Slightly arched translucent PE plastic sheet with crinkle bump texture
-    addBox(slider, sheetW, 0.012, sheetD, M.plasticSheet, [sheetCX, railY + 0.045, 0], [0, 0, 0], { noRaycast: true, castShadow: false });
-    // Slim lightweight cross-ribs & end bars holding plastic sheet taut
-    addBox(slider, sheetW + 0.04, 0.028, 0.036, M.aluminum, [sheetCX, railY + 0.04, railZFront]);
-    addBox(slider, sheetW + 0.04, 0.028, 0.036, M.aluminum, [sheetCX, railY + 0.04, railZBack]);
+    addBox(slider, sheetW, 0.012, sheetD, M.plasticSheet, [sheetCX, railY + 0.044, 0], [0, 0, 0], { noRaycast: true, castShadow: false });
+    addBox(slider, sheetW + 0.04, 0.026, 0.034, M.aluminum, [sheetCX, railY + 0.04, railZFront]);
+    addBox(slider, sheetW + 0.04, 0.026, 0.034, M.aluminum, [sheetCX, railY + 0.04, railZBack]);
     for (const rx of [bayLeft + 0.02, bayCX, bayRight - 0.02]) {
-      addBox(slider, 0.030, 0.026, sheetD + 0.04, M.aluminum, [rx, railY + 0.046, 0]);
+      addBox(slider, 0.028, 0.024, sheetD + 0.04, M.aluminum, [rx, railY + 0.045, 0]);
     }
-    // Linear bearing sleeve collars riding directly on the 2 chrome rods
     for (const bx of [bayLeft + 0.12, bayRight - 0.12]) {
-      addCyl(slider, 0.034, 0.034, 0.12, 14, M.aluminum, [bx, railY, railZFront], [0, 0, Math.PI / 2]);
-      addCyl(slider, 0.034, 0.034, 0.12, 14, M.aluminum, [bx, railY, railZBack], [0, 0, Math.PI / 2]);
+      addCyl(slider, 0.032, 0.032, 0.12, 14, M.aluminum, [bx, railY, railZFront], [0, 0, Math.PI / 2]);
+      addCyl(slider, 0.032, 0.032, 0.12, 14, M.aluminum, [bx, railY, railZBack], [0, 0, Math.PI / 2]);
     }
-    // GT2 belt pinch clamp linking slider to upper belt run
-    addBox(slider, 0.09, 0.055, 0.065, M.brass, [bayLeft + 0.12, railY + 0.03, railZFront - 0.11]);
+    addBox(slider, 0.09, 0.052, 0.062, M.brass, [bayLeft + 0.12, railY + 0.03, railZFront - 0.11]);
     g.add(slider);
     anim.roofSlideGroup = slider;
     registerPart("roof-canopy", "auto-roof", g, [0.22, 0.44, 0]);
   }
 
-  // 3c. roof-nema14 (NEMA14 stepper motor + aluminum GT2 pulley at left end)
+  // 3c. roof-nema14
   {
     const g = new THREE.Group();
     const beltZ = railZFront - 0.11;
     g.position.set(-1.50, railY, beltZ);
-    // Steel L-bracket
-    addBox(g, 0.24, 0.028, 0.18, M.darkMetal, [0.02, -0.11, -0.06]);
-    // Stepper motor body tucked neatly on left side of wood lid
-    addBox(g, 0.18, 0.17, 0.17, M.enclosureDark, [0, 0, -0.15]);
-    addBox(g, 0.19, 0.036, 0.19, M.aluminum, [0, -0.07, -0.15]);
-    // Aluminum GT2 drive pulley engaging black timing belt
+    addBox(g, 0.24, 0.026, 0.18, M.darkMetal, [0.02, -0.10, -0.06]);
+    addBox(g, 0.18, 0.16, 0.16, M.enclosureDark, [0, 0, -0.15]);
+    addBox(g, 0.19, 0.034, 0.18, M.aluminum, [0, -0.06, -0.15]);
     const pulley = new THREE.Group();
-    addCyl(pulley, 0.048, 0.048, 0.046, 16, M.aluminum, [0, 0, 0], [Math.PI / 2, 0, 0]);
-    addBox(pulley, 0.016, 0.092, 0.048, M.ledEmerald, [0, 0, 0]);
+    addCyl(pulley, 0.046, 0.046, 0.046, 16, M.aluminum, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    addBox(pulley, 0.016, 0.088, 0.048, M.ledEmerald, [0, 0, 0]);
     g.add(pulley);
     anim.nemaPulley = pulley;
     registerPart("roof-nema14", "auto-roof", g, [-0.42, 0.22, 0.14]);
   }
 
-  // 3d. roof-esp32-a4988 (ESP32 + purple A4988 stepper driver inside left electronics bay rear-right!)
+  // 3d. roof-esp32-a4988
   {
     const g = new THREE.Group();
     g.position.set(elecCX + 0.18, 0.25, -0.32);
     addBox(g, 0.30, 0.016, 0.28, M.pcbGreen, [0, -0.02, 0]);
     addBox(g, 0.14, 0.016, 0.18, M.pcbDark, [-0.07, 0.0, 0]);
     addBox(g, 0.09, 0.022, 0.08, M.rfShield, [-0.07, 0.016, -0.02]);
-    // Purple A4988 driver + finned aluminum heatsink
     addBox(g, 0.11, 0.016, 0.14, M.pcbPurple, [0.08, 0.0, 0.01]);
     addBox(g, 0.06, 0.042, 0.06, M.aluminum, [0.08, 0.028, 0.01]);
     addCyl(g, 0.022, 0.022, 0.055, 12, M.enclosureDark, [0.09, 0.024, -0.085]);
@@ -753,7 +743,7 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("roof-esp32-a4988", "auto-roof", g, [-0.14, 0.18, -0.26]);
   }
 
-  // 3e. roof-limit-open (GPIO D33 micro limit switch on LEFT rod stop)
+  // 3e. roof-limit-open
   {
     const g = new THREE.Group();
     g.position.set(-1.38, railY + 0.02, railZFront + 0.055);
@@ -765,7 +755,7 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("roof-limit-open", "auto-roof", g, [-0.22, 0.24, 0.22]);
   }
 
-  // 3f. roof-limit-close (GPIO D32 micro limit switch on RIGHT rod stop)
+  // 3f. roof-limit-close
   {
     const g = new THREE.Group();
     g.position.set(1.26, railY + 0.02, railZFront + 0.055);
@@ -779,96 +769,72 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
 
   // =========================================================================
   // 4. SUBSYSTEM: mist-system
-  //    Clear plastic water bottle reservoir beside right wall + internal pump
-  //    + silicone tubing routed inside + brass nozzle rail + NodeMCU + ULN2803
   // =========================================================================
 
-  // 4a. mist-tank-pump (clear plastic water bottle reservoir sitting on right side!)
+  // 4a. mist-tank-pump (clear PET bottle reservoir sitting beside lower right tray!)
   {
     const g = new THREE.Group();
-    g.position.set(bayRight + 0.25, 0.05, -0.04);
-    // Clear PET bottle base & hollow cylindrical body
-    addCyl(g, 0.165, 0.165, 0.025, 22, M.glassClear, [0, 0.012, 0], [0, 0, 0], { noRaycast: true });
-    const bottleBody = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.165, 0.165, 0.50, 24, 1, true),
-      M.glassClear
-    );
-    bottleBody.position.y = 0.27;
-    bottleBody.castShadow = false;
-    bottleBody.userData.noRaycast = true;
-    g.add(bottleBody);
-    // Tapered bottle shoulder & blue cap
-    const shoulder = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.052, 0.165, 0.14, 24, 1, true),
-      M.glassClear
-    );
-    shoulder.position.y = 0.59;
+    g.position.set(bayRight + 0.22, 0.054, 0.08);
+    addCyl(g, 0.155, 0.155, 0.022, 22, M.glassClear, [0, 0.011, 0], [0, 0, 0], { noRaycast: true });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.44, 24, 1, true), M.glassClear);
+    body.position.y = 0.24;
+    body.castShadow = false;
+    body.userData.noRaycast = true;
+    g.add(body);
+    const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.155, 0.12, 24, 1, true), M.glassClear);
+    shoulder.position.y = 0.52;
     shoulder.castShadow = false;
     shoulder.userData.noRaycast = true;
     g.add(shoulder);
-    addCyl(g, 0.058, 0.058, 0.052, 18, M.dhtBlue, [0, 0.68, 0]);
-    // Animated clear blue water inside bottle
-    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.36, 22), M.water);
-    water.position.y = 0.20;
+    addCyl(g, 0.054, 0.054, 0.048, 16, M.dhtBlue, [0, 0.60, 0]);
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.146, 0.146, 0.30, 22), M.water);
+    water.position.y = 0.17;
     water.castShadow = false;
     g.add(water);
     anim.waterVolume = water;
-    // Mini submersible DC pump inside bottle bottom
     const pump = new THREE.Group();
-    pump.position.set(-0.02, 0.10, 0);
-    addCyl(pump, 0.058, 0.062, 0.13, 14, M.darkMetal, [0, 0, 0]);
-    addCyl(pump, 0.016, 0.016, 0.08, 10, M.brass, [0, 0.09, 0]);
+    pump.position.set(-0.02, 0.09, 0);
+    addCyl(pump, 0.052, 0.056, 0.11, 14, M.darkMetal, [0, 0, 0]);
+    addCyl(pump, 0.015, 0.015, 0.07, 10, M.brass, [0, 0.08, 0]);
     g.add(pump);
     anim.pumpGroup = pump;
-    // Clear silicone tube rising out of bottle cap -> curved into right white wall -> nozzle rail
-    addCable(
-      g,
-      [
-        [0, 0.22, 0],
-        [0, 0.72, 0],
-        [-0.08, 0.94, -0.10],
-        [-0.28, 1.06, -0.26],
-        [-0.56, 1.12, -0.44],
-      ],
-      0.013,
-      M.siliconeTube
-    );
+    // Clear silicone riser tube from bottle cap -> upper deck nozzle rail
+    addCable(g, [[0, 0.20, 0], [0, 0.66, 0], [-0.10, 0.90, -0.18], [-0.30, 1.00, -0.44], [-0.56, 1.02, -0.58]], 0.012, M.siliconeTube);
     registerPart("mist-tank-pump", "mist-system", g, [0.36, -0.06, 0.02]);
   }
 
-  // 4b. mist-nozzle-rail (slim boom pipe tucked just below rear chrome rail + 4 brass nozzles + spray!)
+  // 4b. mist-nozzle-rail (tucked below rear chrome rail over upper planted trough)
   {
     const g = new THREE.Group();
-    addCyl(g, 0.016, 0.016, 1.70, 12, M.steel, [bayCX, 1.10, -0.48], [0, 0, Math.PI / 2]);
-    for (const cx of [-0.26, 1.14]) {
-      addBox(g, 0.04, 0.14, 0.04, M.darkMetal, [cx, 1.14, -0.48]);
+    addCyl(g, 0.015, 0.015, 1.56, 12, M.steel, [soilCX + 0.06, 1.04, -0.56], [0, 0, Math.PI / 2]);
+    for (const cx of [-0.30, 0.96]) {
+      addBox(g, 0.036, 0.12, 0.036, M.darkMetal, [cx, 1.09, -0.56]);
     }
-    const nozzleXs = [-0.18, 0.22, 0.62, 1.02];
+    const nozzleXs = [-0.22, 0.14, 0.50, 0.86];
     const sprayPositions = [];
     for (const nx of nozzleXs) {
-      addBox(g, 0.045, 0.036, 0.036, M.brass, [nx, 1.10, -0.48]);
-      addCyl(g, 0.018, 0.012, 0.056, 10, M.brass, [nx, 1.06, -0.45], [0.42, 0, 0]);
-      sprayPositions.push({ x: nx, y: 1.03, z: -0.43 });
+      addBox(g, 0.042, 0.034, 0.034, M.brass, [nx, 1.04, -0.56]);
+      addCyl(g, 0.016, 0.011, 0.052, 10, M.brass, [nx, 1.00, -0.53], [0.42, 0, 0]);
+      sprayPositions.push({ x: nx, y: 0.97, z: -0.51 });
     }
-    const count = 140;
+    const count = 130;
     const pos = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       const origin = sprayPositions[i % sprayPositions.length];
       const life = rng();
-      const spread = 0.04 + life * 0.28;
+      const spread = 0.04 + life * 0.24;
       const ang = rng() * Math.PI * 2;
       anim.mistData.push({
         ox: origin.x, oy: origin.y, oz: origin.z,
-        dx: Math.cos(ang) * spread,
-        dz: 0.18 + Math.sin(ang) * spread,
+        dx: Math.cos(ang) * spread, dz: 0.16 + Math.sin(ang) * spread,
         life, speed: 0.6 + rng() * 0.5,
       });
-      pos[i * 3] = origin.x; pos[i * 3 + 1] = origin.y - life * 0.45; pos[i * 3 + 2] = origin.z + life * 0.28;
+      pos[i * 3] = origin.x; pos[i * 3 + 1] = origin.y - life * 0.36; pos[i * 3 + 2] = origin.z + life * 0.22;
     }
     const mGeo = new THREE.BufferGeometry();
     mGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const mistPts = new THREE.Points(mGeo, new THREE.PointsMaterial({
-      color: 0xdffef6, size: 0.058, transparent: true, opacity: 0, clippingPlanes, depthWrite: false,
+      color: 0xdffef6, size: 0.052, transparent: true, opacity: 0, clippingPlanes, depthWrite: false,
     }));
     mistPts.userData.noRaycast = true;
     mistPts.visible = false;
@@ -890,60 +856,62 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("mist-nodemcu", "mist-system", g, [-0.26, 0.24, 0.22]);
   }
 
-  // 4d. mist-uln2803 (Darlington driver board mounted on inner right garden wall next to bottle)
+  // 4d. mist-uln2803 (mounted on inner right wall of upper cantilevered deck)
   {
     const g = new THREE.Group();
     g.position.set(bayRight - 0.06, 0.84, -0.04);
     g.rotation.y = -Math.PI / 2;
-    addBox(g, 0.26, 0.18, 0.016, M.pcbGreen, [0, 0, 0]);
-    addBox(g, 0.13, 0.052, 0.024, M.chipBlack, [-0.01, 0.01, 0.018]);
+    addBox(g, 0.24, 0.16, 0.016, M.pcbGreen, [0, 0, 0]);
+    addBox(g, 0.12, 0.048, 0.022, M.chipBlack, [-0.01, 0.01, 0.016]);
     for (let i = 0; i < 4; i++) {
       const lMat = M.ledEmerald.clone();
       anim.ulnLedMats.push(lMat);
-      addMesh(g, new THREE.SphereGeometry(0.010, 8, 8), lMat, [0.08, -0.05 + i * 0.03, 0.016]);
+      addMesh(g, new THREE.SphereGeometry(0.010, 8, 8), lMat, [0.07, -0.045 + i * 0.028, 0.015]);
     }
     registerPart("mist-uln2803", "mist-system", g, [0.28, 0.16, -0.06]);
   }
 
   // =========================================================================
-  // 5. SUBSYSTEM: npk-ec-probe (inside front-center of right garden bay!)
+  // 5. SUBSYSTEM: npk-ec-probe
+  //    PTFE optical block + 7x9 PCB sitting cleanly on upper rear soil trough
+  //    (X=0.22, Z=-0.22), while DS18B20 probe hangs visibly into the open gap!
   // =========================================================================
-  const npkX = 0.24;
-  const npkZ = 0.44;
+  const npkX = 0.22;
+  const npkZ = -0.22;
 
-  // 5a. npk-ptfe-chamber (hollow white PTFE block sitting on topsoil!)
+  // 5a. npk-ptfe-chamber
   {
     const g = new THREE.Group();
-    g.position.set(npkX, 0.78, npkZ);
-    addBox(g, 0.36, 0.02, 0.28, M.aluminum, [0, -0.095, 0]);
-    g.add(makeHollowBox(0.30, 0.18, 0.24, 0.032, M.ptfeWhite, { openFront: false }));
-    addBox(g, 0.22, 0.11, 0.016, M.ptfeInner, [0, -0.01, -0.01]);
-    addCyl(g, 0.056, 0.056, 0.024, 18, M.glassClear, [0, -0.088, 0.01], [0, 0, 0], { noRaycast: true });
-    addMesh(g, new THREE.TorusGeometry(0.058, 0.008, 8, 18), M.brass, [0, -0.082, 0.01], [Math.PI / 2, 0, 0]);
-    for (const [sx, sz] of [[-0.13, -0.08], [0.13, -0.08], [-0.13, 0.08], [0.13, 0.08]]) {
-      addCyl(g, 0.008, 0.008, 0.12, 6, M.brass, [sx, 0.145, sz]);
+    g.position.set(npkX, 0.94, npkZ);
+    addBox(g, 0.34, 0.018, 0.26, M.aluminum, [0, -0.088, 0]);
+    g.add(makeHollowBox(0.28, 0.16, 0.22, 0.028, M.ptfeWhite, { openFront: false }));
+    addBox(g, 0.20, 0.10, 0.014, M.ptfeInner, [0, -0.01, -0.01]);
+    addCyl(g, 0.05, 0.05, 0.022, 16, M.glassClear, [0, -0.08, 0.01], [0, 0, 0], { noRaycast: true });
+    addMesh(g, new THREE.TorusGeometry(0.052, 0.008, 8, 16), M.brass, [0, -0.074, 0.01], [Math.PI / 2, 0, 0]);
+    for (const [sx, sz] of [[-0.12, -0.075], [0.12, -0.075], [-0.12, 0.075], [0.12, 0.075]]) {
+      addCyl(g, 0.007, 0.007, 0.11, 6, M.brass, [sx, 0.135, sz]);
     }
-    registerPart("npk-ptfe-chamber", "npk-ec-probe", g, [0, -0.14, 0.18]);
+    registerPart("npk-ptfe-chamber", "npk-ec-probe", g, [0, -0.10, 0.18]);
   }
 
-  // 5b. npk-leds-3wave (470nm / 625nm / 890nm emitters + additive optical cones)
+  // 5b. npk-leds-3wave
   {
     const g = new THREE.Group();
-    g.position.set(npkX - 0.075, 0.80, npkZ + 0.01);
-    addBox(g, 0.022, 0.065, 0.14, M.pcbDark, [-0.025, 0.012, 0], [0, 0, 0.35]);
+    g.position.set(npkX - 0.07, 0.96, npkZ + 0.01);
+    addBox(g, 0.02, 0.06, 0.13, M.pcbDark, [-0.022, 0.01, 0], [0, 0, 0.35]);
     const specs = [
-      { z: -0.044, mat: M.npk470Mat, col: 0x3b82f6 },
+      { z: -0.04, mat: M.npk470Mat, col: 0x3b82f6 },
       { z: 0.0, mat: M.npk625Mat, col: 0xf97316 },
-      { z: 0.044, mat: M.npk890Mat, col: 0xdc2626 },
+      { z: 0.04, mat: M.npk890Mat, col: 0xdc2626 },
     ];
     for (const sp of specs) {
       const lMat = sp.mat.clone();
-      addCyl(g, 0.014, 0.016, 0.036, 10, lMat, [0, 0.008, sp.z], [0, 0, -0.95]);
+      addCyl(g, 0.013, 0.015, 0.032, 10, lMat, [0, 0.008, sp.z], [0, 0, -0.95]);
       const bMat = new THREE.MeshBasicMaterial({
         color: sp.col, transparent: true, opacity: 0.12, side: THREE.DoubleSide,
         depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes,
       });
-      const cone = addMesh(g, new THREE.ConeGeometry(0.044, 0.15, 14, 1, true), bMat, [0.056, -0.036, sp.z * 0.5], [0, 0, 2.25], { castShadow: false, receiveShadow: false, noRaycast: true });
+      const cone = addMesh(g, new THREE.ConeGeometry(0.04, 0.14, 14, 1, true), bMat, [0.05, -0.032, sp.z * 0.5], [0, 0, 2.25], { castShadow: false, receiveShadow: false, noRaycast: true });
       cone.userData.noRaycast = true;
       anim.npkLeds.push(lMat);
       anim.npkBeams.push(bMat);
@@ -951,29 +919,29 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("npk-leds-3wave", "npk-ec-probe", g, [-0.22, 0.08, 0.24]);
   }
 
-  // 5c. npk-bpw34-mcp6002 (BPW34 silicon photodiode + MCP6002 op-amp)
+  // 5c. npk-bpw34-mcp6002
   {
     const g = new THREE.Group();
-    g.position.set(npkX + 0.075, 0.80, npkZ + 0.01);
-    addBox(g, 0.018, 0.07, 0.12, M.pcbGreen, [0.016, 0.008, 0], [0, 0, -0.35]);
-    addBox(g, 0.015, 0.04, 0.045, M.glassClear, [0, 0.008, -0.014], [0, 0, -0.35]);
-    addBox(g, 0.006, 0.024, 0.026, M.steel, [0.004, 0.008, -0.014], [0, 0, -0.35]);
-    addBox(g, 0.014, 0.026, 0.032, M.chipBlack, [0.026, 0.014, 0.03], [0, 0, -0.35]);
+    g.position.set(npkX + 0.07, 0.96, npkZ + 0.01);
+    addBox(g, 0.016, 0.065, 0.11, M.pcbGreen, [0.015, 0.008, 0], [0, 0, -0.35]);
+    addBox(g, 0.014, 0.036, 0.042, M.glassClear, [0, 0.008, -0.012], [0, 0, -0.35]);
+    addBox(g, 0.006, 0.022, 0.024, M.steel, [0.004, 0.008, -0.012], [0, 0, -0.35]);
+    addBox(g, 0.014, 0.024, 0.028, M.chipBlack, [0.024, 0.012, 0.026], [0, 0, -0.35]);
     registerPart("npk-bpw34-mcp6002", "npk-ec-probe", g, [0.22, 0.08, 0.24]);
   }
 
-  // 5d. npk-pcb-7x9 (iconic 7x9 green 2-layer PCB angled neatly above PTFE chamber)
-  const pcbGroupPos = new THREE.Vector3(npkX, 1.03, npkZ + 0.04);
+  // 5d. npk-pcb-7x9
+  const pcbGroupPos = new THREE.Vector3(npkX, 1.16, npkZ + 0.04);
   const pcbTiltX = -0.62;
   {
     const g = new THREE.Group();
     g.position.copy(pcbGroupPos);
     g.rotation.set(pcbTiltX, 0, 0);
-    addBox(g, 0.48, 0.36, 0.014, M.pcbGreen, [0, 0, 0]);
-    addMesh(g, new THREE.PlaneGeometry(0.476, 0.356), M.npkPcbFront, [0, 0, 0.008]);
-    addMesh(g, new THREE.PlaneGeometry(0.476, 0.356), M.npkPcbBack, [0, 0, -0.008], [0, Math.PI, 0]);
-    for (const [cx, cy] of [[-0.21, 0.15], [0.21, 0.15], [-0.21, -0.15], [0.21, -0.15]]) {
-      addCyl(g, 0.012, 0.012, 0.022, 6, M.brass, [cx, cy, 0.004], [Math.PI / 2, 0, 0]);
+    addBox(g, 0.44, 0.33, 0.014, M.pcbGreen, [0, 0, 0]);
+    addMesh(g, new THREE.PlaneGeometry(0.436, 0.326), M.npkPcbFront, [0, 0, 0.008]);
+    addMesh(g, new THREE.PlaneGeometry(0.436, 0.326), M.npkPcbBack, [0, 0, -0.008], [0, Math.PI, 0]);
+    for (const [cx, cy] of [[-0.19, 0.135], [0.19, 0.135], [-0.19, -0.135], [0.19, -0.135]]) {
+      addCyl(g, 0.011, 0.011, 0.02, 6, M.brass, [cx, cy, 0.004], [Math.PI / 2, 0, 0]);
     }
     registerPart("npk-pcb-7x9", "npk-ec-probe", g, [0, 0.22, 0.18]);
   }
@@ -984,10 +952,10 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     g.position.copy(pcbGroupPos);
     g.rotation.set(pcbTiltX, 0, 0);
     const local = new THREE.Group();
-    local.position.set(-0.14, 0.015, 0.032);
-    addBox(local, 0.105, 0.16, 0.012, M.pcbDark, [0, 0, 0]);
-    addBox(local, 0.068, 0.068, 0.018, M.rfShield, [0, 0.02, 0.014]);
-    addBox(local, 0.038, 0.032, 0.018, M.steel, [0, -0.072, 0.012]);
+    local.position.set(-0.13, 0.015, 0.03);
+    addBox(local, 0.098, 0.15, 0.012, M.pcbDark, [0, 0, 0]);
+    addBox(local, 0.064, 0.064, 0.018, M.rfShield, [0, 0.02, 0.014]);
+    addBox(local, 0.036, 0.03, 0.018, M.steel, [0, -0.068, 0.012]);
     g.add(local);
     registerPart("npk-esp32c3", "npk-ec-probe", g, [-0.22, 0.34, 0.30]);
   }
@@ -998,29 +966,30 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     g.position.copy(pcbGroupPos);
     g.rotation.set(pcbTiltX, 0, 0);
     const local = new THREE.Group();
-    local.position.set(0.11, 0.055, 0.032);
-    addBox(local, 0.12, 0.10, 0.012, M.pcbBlue, [0, 0, 0]);
-    addBox(local, 0.028, 0.034, 0.012, M.chipBlack, [0, 0, 0.01]);
+    local.position.set(0.10, 0.05, 0.03);
+    addBox(local, 0.11, 0.092, 0.012, M.pcbBlue, [0, 0, 0]);
+    addBox(local, 0.026, 0.032, 0.012, M.chipBlack, [0, 0, 0.01]);
     g.add(local);
     registerPart("npk-ads1115", "npk-ec-probe", g, [0.22, 0.36, 0.28]);
   }
 
-  // 5g. npk-ec-ds18b20 (dual stainless EC prongs + waterproof DS18B20 probe into soil)
+  // 5g. npk-ec-ds18b20 (EC prongs seated in soil + stainless DS18B20 probe tip hanging visibly into open gap!)
   {
     const g = new THREE.Group();
-    g.position.set(0.68, 0.68, 0.56);
-    addBox(g, 0.17, 0.07, 0.095, M.enclosureDark, [0, 0.04, 0]);
-    addCyl(g, 0.010, 0.007, 0.36, 10, M.steel, [-0.048, -0.15, 0]);
-    addCyl(g, 0.010, 0.007, 0.36, 10, M.steel, [-0.005, -0.15, 0]);
-    addCyl(g, 0.016, 0.016, 0.28, 12, M.rfShield, [0.048, -0.11, 0]);
-    addCable(g, [[-0.03, 0.08, 0], [-0.14, 0.22, -0.04], [-0.30, 0.24, -0.08]], 0.008, M.rubberBlack);
+    g.position.set(0.56, 0.85, -0.08);
+    addBox(g, 0.16, 0.065, 0.09, M.enclosureDark, [0, 0.04, 0]);
+    addCyl(g, 0.010, 0.007, 0.24, 10, M.steel, [-0.044, -0.09, 0]);
+    addCyl(g, 0.010, 0.007, 0.24, 10, M.steel, [-0.005, -0.09, 0]);
+    // Cable + DS18B20 waterproof stainless probe dangling visibly right inside the open middle gap!
+    addCable(g, [[0.04, 0.02, 0.02], [0.06, -0.18, 0.12], [-0.06, -0.44, 0.16]], 0.007, M.rubberBlack);
+    addCyl(g, 0.016, 0.016, 0.18, 12, M.rfShield, [-0.08, -0.46, 0.16], [0.25, 0, -0.85]);
     registerPart("npk-ec-ds18b20", "npk-ec-probe", g, [0.32, 0.16, 0.16]);
   }
 
   // =========================================================================
-  // 6. SUBSYSTEM: ai-camera (mounted cleanly on front-right top edge of box)
+  // 6. SUBSYSTEM: ai-camera (front-right corner mast looking at hero pest leaf)
   // =========================================================================
-  const camHeadPos = new THREE.Vector3(1.16, 1.38, 0.54);
+  const camHeadPos = new THREE.Vector3(1.16, 1.38, 0.44);
   const camTarget = anim.pestLeafPos;
 
   // 6a. cam-mast-housing
@@ -1028,15 +997,15 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     const g = new THREE.Group();
     addBox(g, 0.11, 0.032, 0.11, M.darkMetal, [1.26, 1.045, 0.78]);
     addCyl(g, 0.022, 0.026, 0.36, 12, M.aluminum, [1.26, 1.22, 0.78]);
-    addCable(g, [[1.26, 1.38, 0.78], [1.22, 1.40, 0.66], [camHeadPos.x, camHeadPos.y, camHeadPos.z]], 0.018, M.darkMetal);
-    addMesh(g, new THREE.SphereGeometry(0.036, 12, 12), M.brass, [camHeadPos.x, camHeadPos.y, camHeadPos.z]);
+    addCable(g, [[1.26, 1.38, 0.78], [1.22, 1.40, 0.62], [camHeadPos.x, camHeadPos.y, camHeadPos.z]], 0.018, M.darkMetal);
+    addMesh(g, new THREE.SphereGeometry(0.034, 12, 12), M.brass, [camHeadPos.x, camHeadPos.y, camHeadPos.z]);
 
     const head = new THREE.Group();
     head.position.copy(camHeadPos);
     head.lookAt(camTarget);
-    head.add(makeHollowBox(0.22, 0.18, 0.26, 0.020, M.enclosureCream, { openFront: true }));
-    addBox(head, 0.24, 0.018, 0.10, M.darkMetal, [0, 0.088, 0.15], [0.14, 0, 0]);
-    addBox(head, 0.18, 0.15, 0.012, M.glassClear, [0, 0, 0.125], [0, 0, 0], { noRaycast: true });
+    head.add(makeHollowBox(0.21, 0.17, 0.24, 0.018, M.enclosureCream, { openFront: true }));
+    addBox(head, 0.23, 0.018, 0.09, M.darkMetal, [0, 0.084, 0.14], [0.14, 0, 0]);
+    addBox(head, 0.17, 0.14, 0.012, M.glassClear, [0, 0, 0.115], [0, 0, 0], { noRaycast: true });
     g.add(head);
 
     const dist = camHeadPos.distanceTo(camTarget);
@@ -1047,15 +1016,15 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
       color: 0xa3e635, transparent: true, opacity: 0, side: THREE.DoubleSide,
       depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes,
     });
-    const frustum = new THREE.Mesh(new THREE.ConeGeometry(0.22, dist, 4, 1, true), coneMat);
+    const frustum = new THREE.Mesh(new THREE.ConeGeometry(0.20, dist, 4, 1, true), coneMat);
     frustum.rotation.set(-Math.PI / 2, Math.PI / 4, 0);
-    frustum.position.set(0, 0, dist / 2 + 0.10);
+    frustum.position.set(0, 0, dist / 2 + 0.08);
     frustum.userData.noRaycast = true;
     scanGrp.add(frustum);
     scanGrp.userData.coneMat = coneMat;
 
     const ret = new THREE.Mesh(
-      new THREE.RingGeometry(0.14, 0.16, 4),
+      new THREE.RingGeometry(0.12, 0.14, 4),
       new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, clippingPlanes })
     );
     ret.position.set(0, 0, dist);
@@ -1073,18 +1042,18 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     const g = new THREE.Group();
     g.position.copy(camHeadPos);
     g.lookAt(camTarget);
-    addBox(g, 0.15, 0.125, 0.014, M.pcbDark, [0, 0, -0.04]);
-    addBox(g, 0.08, 0.08, 0.018, M.rfShield, [0, 0.008, -0.018]);
-    addBox(g, 0.10, 0.085, 0.036, M.darkMetal, [0, 0, -0.072]);
-    addCable(g, [[0, 0.04, -0.02], [0, 0.055, 0.03], [0, 0.015, 0.06]], 0.008, M.fpcOrange);
-    addCyl(g, 0.034, 0.038, 0.052, 18, M.brass, [0, 0, 0.085], [Math.PI / 2, 0, 0]);
-    addCyl(g, 0.024, 0.024, 0.024, 18, M.enclosureDark, [0, 0, 0.108], [Math.PI / 2, 0, 0]);
-    addCyl(g, 0.016, 0.016, 0.012, 18, M.ledCyan, [0, 0, 0.118], [Math.PI / 2, 0, 0]);
+    addBox(g, 0.14, 0.12, 0.014, M.pcbDark, [0, 0, -0.036]);
+    addBox(g, 0.075, 0.075, 0.018, M.rfShield, [0, 0.008, -0.016]);
+    addBox(g, 0.095, 0.08, 0.034, M.darkMetal, [0, 0, -0.068]);
+    addCable(g, [[0, 0.038, -0.018], [0, 0.052, 0.028], [0, 0.014, 0.056]], 0.008, M.fpcOrange);
+    addCyl(g, 0.032, 0.036, 0.048, 18, M.brass, [0, 0, 0.08], [Math.PI / 2, 0, 0]);
+    addCyl(g, 0.022, 0.022, 0.022, 18, M.enclosureDark, [0, 0, 0.102], [Math.PI / 2, 0, 0]);
+    addCyl(g, 0.015, 0.015, 0.012, 18, M.ledCyan, [0, 0, 0.112], [Math.PI / 2, 0, 0]);
     registerPart("cam-esp32s3-ov5640", "ai-camera", g, [0.18, 0.16, 0.28]);
   }
 
   // =========================================================================
-  // 7. SUBSYSTEM: ai-voice ("Hey Coconut" kiosk resting beside front-right corner)
+  // 7. SUBSYSTEM: ai-voice ("Hey Coconut" kiosk resting beside front-right)
   // =========================================================================
   const voicePos = new THREE.Vector3(1.74, 0.0, 0.86);
   const voiceYaw = -0.38;
@@ -1105,7 +1074,6 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     addBox(g, 0.02, 0.68, 0.02, M.ledEmerald, [-0.20, 0.38, 0.16]);
     addBox(g, 0.02, 0.68, 0.02, M.ledEmerald, [0.20, 0.38, 0.16]);
     addBox(g, 0.36, 0.022, 0.26, M.enclosureGray, [0, 0.39, -0.01]);
-    // Internal ESP32-S3 N16R8 + PSRAM
     addBox(g, 0.22, 0.18, 0.014, M.pcbDark, [0, 0.52, -0.07]);
     addBox(g, 0.09, 0.085, 0.018, M.rfShield, [-0.045, 0.54, -0.05]);
     addBox(g, 0.036, 0.036, 0.012, M.chipBlack, [0.045, 0.55, -0.055]);
@@ -1201,7 +1169,6 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     anim.roofProgress += (roofTarget - anim.roofProgress) * Math.min(1, safeDt * 3.8);
     if (Math.abs(roofTarget - anim.roofProgress) < 0.001) anim.roofProgress = roofTarget;
 
-    // Slide PE plastic canopy LEFT over the brown wood lid (-1.04m travel!)
     if (anim.roofSlideGroup) {
       anim.roofSlideGroup.position.x = -anim.roofProgress * 1.04;
     }
@@ -1209,7 +1176,6 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     if (anim.nemaPulley) anim.nemaPulley.rotation.z += spin;
     if (anim.beltRollerRight) anim.beltRollerRight.rotation.z += spin;
 
-    // Gentle continuous cooling fan spin (speeds up when mist/roof active)
     if (anim.fanBlades) {
       anim.fanBlades.rotation.x += safeDt * (mistOn ? 14 : 6.5);
     }
@@ -1233,7 +1199,7 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
           d.y -= d.speed * safeDt;
           const onSheet = d.z > -0.76 && d.z < 0.76 && d.x > sheetMinX && d.x < sheetMaxX;
           const onWood = d.z > -0.88 && d.z < 0.88 && d.x > elecLeft && d.x < elecRight;
-          const floorY = onSheet ? railY + 0.06 : onWood ? topY + 0.05 : 0.69;
+          const floorY = onSheet ? railY + 0.06 : onWood ? topY + 0.05 : 0.24;
           if (d.y < floorY) d.y = 2.45 + (i % 7) * 0.07;
           arr[i * 6] = d.x; arr[i * 6 + 1] = d.y; arr[i * 6 + 2] = d.z;
           arr[i * 6 + 3] = d.x; arr[i * 6 + 4] = d.y - 0.16; arr[i * 6 + 5] = d.z;
@@ -1257,8 +1223,8 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
           if (p.life > 1) p.life -= 1;
           const t = p.life;
           arr[i * 3] = p.ox + p.dx * t * 1.2;
-          arr[i * 3 + 1] = p.oy - t * 0.48;
-          arr[i * 3 + 2] = p.oz + p.dz * t * 1.0;
+          arr[i * 3 + 1] = p.oy - t * 0.38;
+          arr[i * 3 + 2] = p.oz + p.dz * t * 0.9;
         }
         attr.needsUpdate = true;
       }
@@ -1309,7 +1275,7 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
       const arr = attr.array;
       for (let i = 0; i < anim.soilParticleBase.length; i++) {
         const b = anim.soilParticleBase[i];
-        arr[i * 3 + 1] = b.y + Math.sin(elapsed * 1.2 + b.ph) * 0.012;
+        arr[i * 3 + 1] = b.y + Math.sin(elapsed * 1.2 + b.ph) * 0.01;
       }
       attr.needsUpdate = true;
     }
