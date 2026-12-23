@@ -828,6 +828,31 @@ function createAbsWhiteTexture(seed = 173) {
   return makeTexture(canvas, { repeatX: 2, repeatY: 2, srgb: true });
 }
 
+function createJarLabelTexture() {
+  const { canvas, ctx } = makeCanvas(512, 256);
+  ctx.fillStyle = "#f2c938";
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillStyle = "#b45309";
+  ctx.fillRect(0, 0, 512, 16);
+  ctx.fillRect(0, 240, 512, 16);
+  ctx.fillStyle = "#7c2d12";
+  ctx.font = "bold 34px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("BÌNH CHỨA NƯỚC", 256, 74);
+  ctx.fillStyle = "#14532d";
+  ctx.font = "bold 46px system-ui, sans-serif";
+  ctx.fillText("PHUN SƯƠNG", 256, 134);
+  ctx.fillStyle = "#451a03";
+  ctx.font = "bold 20px monospace";
+  ctx.fillText("500–750mL • SIÊU ÂM 4 KÊNH", 256, 184);
+  // Subtle barcode lines
+  ctx.fillStyle = "#1c1917";
+  for (let i = 0; i < 24; i++) {
+    ctx.fillRect(156 + i * 8, 200, (i % 3 === 0 ? 4 : 2), 28);
+  }
+  return makeTexture(canvas, { srgb: true });
+}
+
 function createSolderPcbTexture(baseColor = "#0f3d29", seed = 55) {
   const rng = mulberry32(seed);
   const { canvas, ctx } = makeCanvas(256, 256);
@@ -883,6 +908,7 @@ export function createGardenMaterials(clippingPlanes = []) {
   const plasticSheetTex = createPlasticSheetTexture();
   const buckDispTex = createBuckDisplayTexture();
   const absWhiteTex = createAbsWhiteTexture(173);
+  const jarLabelTex = createJarLabelTexture();
 
   const oledScreen = createOledScreenCanvas();
   const voiceTft = createVoiceTftCanvas();
@@ -955,6 +981,56 @@ export function createGardenMaterials(clippingPlanes = []) {
       color: 0x15181a,
       roughness: 0.82,
       metalness: 0.05,
+    }),
+    jarOrangeCap: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0xf97316,
+      roughness: 0.34,
+      metalness: 0.04,
+    }),
+    jarYellowLabel: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      map: jarLabelTex,
+      roughness: 0.48,
+      metalness: 0.02,
+    }),
+    jstWhite: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0xf1f5f9,
+      roughness: 0.45,
+      metalness: 0.02,
+    }),
+    ceramicCap: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0xc2410c,
+      roughness: 0.38,
+      metalness: 0.05,
+    }),
+    resistorBlue: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0x0284c7,
+      roughness: 0.42,
+      metalness: 0.08,
+    }),
+    relayRed: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0xb91c1c,
+      roughness: 0.44,
+      metalness: 0.06,
+    }),
+    uvGrowStrip: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0x7c6bff,
+      emissive: 0x624bff,
+      emissiveIntensity: 1.65,
+      roughness: 0.2,
+    }),
+    redPwrLed: new THREE.MeshStandardMaterial({
+      ...baseClip,
+      color: 0xff3b3b,
+      emissive: 0xff2222,
+      emissiveIntensity: 2.2,
+      roughness: 0.16,
     }),
     aluminum: new THREE.MeshStandardMaterial({
       ...baseClip,

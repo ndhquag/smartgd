@@ -289,22 +289,44 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     addBox(g, 0.36, 0.18, wallT, M.absWhite, [bayLeft + 0.18, 0.13, trayZ1 - wallT / 2]);
     addBox(g, 0.32, 0.18, wallT, M.absWhite, [bayRight - 0.18, 0.13, trayZ1 - wallT / 2]);
     addBox(g, 1.16, 0.17, wallT, M.absWhite, [bayCX - 0.01, 0.125, trayZ1 + 0.04]);
-    // Small jog connectors matching stepped front profile
     addBox(g, wallT, 0.17, 0.09, M.absWhite, [bayLeft + 0.36, 0.125, trayZ1]);
     addBox(g, wallT, 0.17, 0.09, M.absWhite, [bayRight - 0.36, 0.125, trayZ1]);
-    // Tray outer right wall (low rim Y:0..0.22 ONLY — open above it!)
     addBox(g, wallT, 0.18, trayD, M.absWhite, [bayRight - 0.025, 0.13, trayCZ]);
-    // Tray back wall (low rim Y:0..0.22 — open pass-through cutout directly above!)
     addBox(g, bayW - 0.02, 0.18, wallT, M.absWhite, [bayCX - 0.01, 0.13, boxZ0 + wallT / 2]);
 
-    // Inside lower catch tray (clean clearances above floor top Y=0.074 -> zero z-fighting!):
-    // - Small flat light-grey liner panel resting on left side of tray (bottom Y=0.081)
+    // Inside lower catch tray (authentic close-up details visible straight through open gap!):
     addBox(g, 0.68, 0.014, 0.40, M.absOffWhite, [bayLeft + 0.44, 0.088, -0.34], [0, 0.04, 0]);
-    // - Small brown cardboard cap/riser block in middle of tray (bottom Y=0.090)
     addCyl(g, 0.095, 0.105, 0.09, 14, M.cardboard, [bayCX - 0.06, 0.135, 0.08]);
     addBox(g, 0.28, 0.014, 0.18, M.cardboard, [bayCX - 0.04, 0.187, 0.08], [0.06, 0.24, -0.05]);
-    // - Subtle sand/soil dust patch inside tray (lifted cleanly to Y=0.086 with polygonOffset)
     addBox(g, 0.60, 0.008, 0.54, M.soilRoots, [bayCX + 0.42, 0.086, 0.26], [0, 0.2, 0], { receiveShadow: true, castShadow: false });
+
+    // Square recessed drain well with 4 small white vertical posts in front-right catch tray corner!
+    const well = new THREE.Group();
+    well.position.set(bayRight - 0.46, 0.082, 0.58);
+    // Raised bevel rim frame around square well
+    addBox(well, 0.28, 0.018, 0.032, M.absWhite, [0, 0.008, -0.124]);
+    addBox(well, 0.28, 0.018, 0.032, M.absWhite, [0, 0.008, 0.124]);
+    addBox(well, 0.032, 0.018, 0.22, M.absWhite, [-0.124, 0.008, 0]);
+    addBox(well, 0.032, 0.018, 0.22, M.absWhite, [0.124, 0.008, 0]);
+    // Dark recessed center drain hole
+    addCyl(well, 0.046, 0.046, 0.014, 16, M.chipBlack, [0, 0.004, 0]);
+    // 4 small white vertical standoff posts at well corners
+    for (const [px, pz] of [[-0.086, -0.086], [0.086, -0.086], [-0.086, 0.086], [0.086, 0.086]]) {
+      addCyl(well, 0.016, 0.018, 0.072, 10, M.absWhite, [px, 0.042, pz]);
+    }
+    g.add(well);
+
+    // Subtle white corner plug caps on tray floor matching real photos
+    addCyl(g, 0.032, 0.032, 0.022, 12, M.absWhite, [bayRight - 0.14, 0.085, 0.72]);
+    addCyl(g, 0.032, 0.032, 0.022, 12, M.absWhite, [bayRight - 0.14, 0.085, -0.66]);
+
+    // Soft UV / grow purple-blue LED light strip tucked under upper cantilevered deck illuminating lower catch tray!
+    addBox(g, 1.18, 0.016, 0.048, M.uvGrowStrip, [bayCX - 0.04, deckBotY - 0.006, 0.42]);
+    const uvLight = new THREE.PointLight(0x6e5bff, 1.8, 2.4, 1.6);
+    uvLight.position.set(bayCX - 0.04, deckBotY - 0.08, 0.40);
+    uvLight.name = "uv-grow-light";
+    g.add(uvLight);
+    anim.uvLight = uvLight;
 
     // Slim rear-right corner support strut connecting lower tray -> cantilevered upper deck
     // ONLY 0.10 wide at far rear-right edge so front, back, AND right sides stay WIDE OPEN!
@@ -353,29 +375,29 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     // Clear silicone mist tube hanging gracefully across the pass-through gap
     addCable(g, [[bayRight + 0.18, 0.42, -0.24], [1.10, 0.26, -0.26], [0.68, 0.30, -0.16], [0.54, 0.62, -0.22]], 0.013, M.siliconeTube);
 
-    // --- E. REAR-RIGHT COOLING FAN EXTENSION WING (mounted on outer right side of upper deck!) ---
+    // --- E. REAR-RIGHT COOLING FAN EXTENSION POCKET (mini 40mm black fan above ESP32-S3 CAM!) ---
     const fanBox = new THREE.Group();
-    fanBox.position.set(bayRight + 0.12, 0.81, -0.52);
-    fanBox.add(makeHollowBox(0.24, 0.38, 0.42, 0.026, M.absOffWhite, { openFront: false }));
-    // Black square 80mm fan frame mounted cleanly on outer (+X) face
-    addBox(fanBox, 0.045, 0.31, 0.31, M.enclosureDark, [0.125, 0, 0]);
-    addCyl(fanBox, 0.13, 0.13, 0.028, 22, M.chipBlack, [0.136, 0, 0], [0, 0, Math.PI / 2]);
+    fanBox.position.set(bayRight + 0.10, 0.82, -0.52);
+    fanBox.add(makeHollowBox(0.22, 0.34, 0.38, 0.024, M.absOffWhite, { openTop: true }));
+    // Mini black 40mm square cooling fan sitting HORIZONTALLY on top of pocket over ESP32-S3 CAM!
+    addBox(fanBox, 0.18, 0.048, 0.18, M.enclosureDark, [0, 0.16, 0]);
+    addCyl(fanBox, 0.072, 0.072, 0.026, 18, M.chipBlack, [0, 0.172, 0]);
     const blades = new THREE.Group();
-    blades.position.set(0.152, 0, 0);
-    addCyl(blades, 0.048, 0.048, 0.036, 14, M.darkMetal, [0, 0, 0], [0, 0, Math.PI / 2]);
+    blades.position.set(0, 0.186, 0);
+    addCyl(blades, 0.028, 0.028, 0.022, 12, M.darkMetal, [0, 0, 0]);
     for (let i = 0; i < 7; i++) {
       const pivot = new THREE.Group();
-      pivot.rotation.x = (i / 7) * Math.PI * 2;
-      addBox(pivot, 0.012, 0.108, 0.04, M.enclosureGray, [0, 0.08, 0], [0, 0.42, 0]);
+      pivot.rotation.y = (i / 7) * Math.PI * 2;
+      addBox(pivot, 0.024, 0.008, 0.062, M.enclosureGray, [0, 0, 0.046], [0, 0, 0.38]);
       blades.add(pivot);
     }
     fanBox.add(blades);
     anim.fanBlades = blades;
-    // Wire finger guard rings + cross outside spinning blades
-    addMesh(fanBox, new THREE.TorusGeometry(0.132, 0.008, 6, 22), M.steel, [0.172, 0, 0], [0, Math.PI / 2, 0]);
-    addMesh(fanBox, new THREE.TorusGeometry(0.085, 0.007, 6, 18), M.steel, [0.172, 0, 0], [0, Math.PI / 2, 0]);
-    addBox(fanBox, 0.010, 0.27, 0.010, M.steel, [0.172, 0, 0]);
-    addBox(fanBox, 0.010, 0.010, 0.27, M.steel, [0.172, 0, 0]);
+    // Wire guard ring above horizontal fan
+    addMesh(fanBox, new THREE.TorusGeometry(0.076, 0.006, 6, 18), M.steel, [0, 0.198, 0], [Math.PI / 2, 0, 0]);
+    // Recessed ESP32-S3 CAM PCB silhouette peeking beneath fan inside pocket
+    addBox(fanBox, 0.14, 0.016, 0.22, M.pcbDark, [0, 0.04, 0]);
+    addBox(fanBox, 0.068, 0.02, 0.072, M.rfShield, [0, 0.056, -0.02]);
     g.add(fanBox);
 
     // Small side shelf at rear-right edge of lower tray for clear PET water bottle (clear of AI Voice kiosk)
@@ -523,49 +545,69 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
   // 2. SUBSYSTEM: main-controller (Left Solid Tower under Brown Wood Lid)
   // =========================================================================
 
-  // 2a. main-box (brown wood-grain lid + cardboard insulator + green perfboards + blue Buck 12.0V!)
+  // 2a. main-box (wood lid + wood divider w/ slot + 2-tier cardboard shelves +
+  //     Buck 7-seg + red relay + 2x green perfboards + horizontal black beam + red power LED!)
   {
     const g = new THREE.Group();
-    // Warm brown beveled wood-grain lid covering left electronics bay
+    // Warm brown beveled wood-grain lid panel covering left electronics bay
     addBox(g, elecW + 0.04, 0.036, boxD - 0.04, M.wood, [elecCX, topY + 0.018, 0]);
     addBox(g, elecW + 0.05, 0.012, boxD - 0.03, M.woodCut, [elecCX, topY + 0.004, 0]);
     addBox(g, 0.08, 0.018, 0.14, M.enclosureDark, [elecRight - 0.05, topY + 0.034, 0.18]);
+    // Tiny glowing red power LED indicator on left electronics bay top edge (shines softly through PE sheet!)
+    addMesh(g, new THREE.SphereGeometry(0.022, 10, 10), M.redPwrLed, [elecCX + 0.22, topY + 0.044, 0.56]);
 
-    // Cardboard insulator sheet on tower floor
-    addBox(g, elecW - 0.12, 0.018, boxD - 0.16, M.cardboard, [elecCX, 0.098, 0]);
+    // Vertical brown wood-grain inner divider wall with rectangular front slot for twisted red/white wires
+    addBox(g, 0.034, topY - 0.14, boxD - 0.36, M.woodCut, [elecRight - 0.06, 0.52, -0.10]);
+    addBox(g, 0.034, 0.26, 0.24, M.woodCut, [elecRight - 0.06, 0.22, 0.72]);
 
-    // Perforated green perfboard #1 (main controller carrier, rear)
-    addBox(g, 0.72, 0.018, 0.56, M.perfboard, [elecCX - 0.03, 0.18, -0.32]);
-    for (const [sx, sz] of [[-1.34, -0.54], [-0.72, -0.54], [-1.34, -0.08], [-0.72, -0.08]]) {
-      addCyl(g, 0.012, 0.012, 0.08, 6, M.brass, [sx, 0.14, sz]);
-    }
-    // Perforated green perfboard #2 (power & Buck converter, front)
-    addBox(g, 0.70, 0.018, 0.52, M.perfboard, [elecCX - 0.03, 0.18, 0.34]);
+    // LOWER TIER cardboard shelf (Y=0.38) sitting above the orange-lid plastic jar (with hole for silicone tube!)
+    addBox(g, elecW - 0.12, 0.020, boxD - 0.18, M.cardboard, [elecCX, 0.38, 0]);
+    addCyl(g, 0.045, 0.045, 0.026, 12, M.enclosureDark, [elecCX + 0.28, 0.38, 0.48]);
 
-    // Blue DC-DC Buck converter with glowing BLUE 7-segment "12.0 V" display
+    // UPPER TIER cardboard shelf (Y=0.68) supporting Buck, relay & 2x green perfboards
+    addBox(g, elecW - 0.12, 0.020, boxD - 0.20, M.cardboard, [elecCX, 0.68, 0]);
+    // Horizontal black support beam spanning upper bay holding LDR & NEMA14 side
+    addBox(g, 0.06, 0.05, boxD - 0.16, M.rubberBlack, [elecCX + 0.30, 0.72, 0]);
+
+    // Perforated green perfboard #1 (main ESP32 + A4988 carrier, rear upper tier)
+    addBox(g, 0.64, 0.016, 0.52, M.perfboard, [elecCX - 0.06, 0.71, -0.32]);
+    // Perforated green perfboard #2 (USB-C ESP32 + OLED carrier, front upper tier)
+    addBox(g, 0.64, 0.016, 0.48, M.perfboard, [elecCX - 0.06, 0.71, 0.28]);
+
+    // Blue DC-DC Buck converter with 3-digit blue 7-seg LED + 2 silver electrolytic caps + 470 inductor!
     const buck = new THREE.Group();
-    buck.position.set(elecCX + 0.14, 0.24, 0.34);
-    addBox(buck, 0.34, 0.022, 0.22, M.pcbBlue, [0, -0.02, 0]);
-    addMesh(buck, new THREE.PlaneGeometry(0.18, 0.09), M.buckDisplay, [-0.04, 0.022, 0.01], [-Math.PI / 2, 0, 0]);
-    addBox(buck, 0.20, 0.032, 0.11, M.chipBlack, [-0.04, 0.005, 0.01]);
-    addMesh(buck, new THREE.TorusGeometry(0.036, 0.016, 8, 16), M.copper, [0.10, 0.012, -0.04], [Math.PI / 2, 0, 0]);
-    addCyl(buck, 0.026, 0.026, 0.068, 12, M.enclosureDark, [0.11, 0.016, 0.055]);
-    addCyl(buck, 0.026, 0.026, 0.068, 12, M.enclosureDark, [-0.14, 0.016, -0.055]);
+    buck.position.set(elecCX + 0.18, 0.74, -0.58);
+    addBox(buck, 0.34, 0.020, 0.20, M.pcbBlue, [0, -0.018, 0]);
+    addMesh(buck, new THREE.PlaneGeometry(0.16, 0.08), M.buckDisplay, [-0.04, 0.024, 0.0], [-Math.PI / 2, 0, 0]);
+    addBox(buck, 0.18, 0.030, 0.10, M.chipBlack, [-0.04, 0.008, 0.0]);
+    // Square 470 power inductor
+    addBox(buck, 0.078, 0.038, 0.078, M.enclosureDark, [0.10, 0.012, -0.02]);
+    // 2 silver aluminum electrolytic capacitors
+    addCyl(buck, 0.026, 0.026, 0.068, 12, M.steel, [0.12, 0.022, 0.065]);
+    addCyl(buck, 0.026, 0.026, 0.068, 12, M.steel, [-0.14, 0.022, -0.06]);
     g.add(buck);
 
-    // Classic red/white/blue Dupont jumper wires
-    addCable(g, [[-1.18, 0.22, 0.16], [-1.14, 0.34, -0.04], [-1.06, 0.23, -0.22]], 0.008, M.ledRed);
-    addCable(g, [[-1.08, 0.22, 0.18], [-0.98, 0.36, -0.02], [-0.92, 0.23, -0.20]], 0.008, M.switchWhite);
-    addCable(g, [[-0.96, 0.22, 0.18], [-0.88, 0.32, 0.02], [-0.82, 0.23, -0.18]], 0.008, M.ledCyan);
-    addCyl(g, 0.040, 0.040, 0.075, 12, M.rubberBlack, [elecRight, 0.48, -0.18], [0, 0, Math.PI / 2]);
+    // Red relay module wrapped in black tape beside Buck converter
+    const relay = new THREE.Group();
+    relay.position.set(elecCX - 0.24, 0.74, -0.60);
+    addBox(relay, 0.24, 0.016, 0.16, M.relayRed, [0, -0.012, 0]);
+    addBox(relay, 0.12, 0.095, 0.10, M.dhtBlue, [-0.04, 0.04, 0]);
+    addBox(relay, 0.14, 0.06, 0.11, M.rubberBlack, [0.06, 0.025, 0]);
+    g.add(relay);
 
-    registerPart("main-box", "main-controller", g, [-0.12, 0.32, 0]);
+    // Curved red/white/blue Dupont jumper wire bundles between upper & lower tiers
+    addCable(g, [[-1.22, 0.74, 0.12], [-1.18, 0.88, -0.10], [-1.06, 0.75, -0.28]], 0.008, M.ledRed);
+    addCable(g, [[-1.12, 0.74, 0.16], [-1.00, 0.90, -0.04], [-0.90, 0.75, -0.24]], 0.008, M.switchWhite);
+    addCable(g, [[-0.96, 0.74, 0.18], [-0.84, 0.84, 0.02], [-0.78, 0.75, -0.22]], 0.008, M.ledCyan);
+    addCable(g, [[-1.30, 0.70, 0.24], [-1.36, 0.56, 0.18], [-1.28, 0.44, 0.06]], 0.008, M.ledRed);
+
+    registerPart("main-box", "main-controller", g, [-0.12, 0.34, 0]);
   }
 
-  // 2b. main-esp32
+  // 2b. main-esp32 (seated on rear upper-tier green perfboard!)
   {
     const g = new THREE.Group();
-    g.position.set(elecCX - 0.10, 0.25, -0.32);
+    g.position.set(elecCX - 0.12, 0.74, -0.32);
     addBox(g, 0.34, 0.016, 0.20, M.pcbDark, [0, 0, 0]);
     addBox(g, 0.13, 0.026, 0.115, M.rfShield, [-0.07, 0.020, 0]);
     addBox(g, 0.042, 0.018, 0.11, M.pcbBlack, [-0.155, 0.016, 0]);
@@ -644,15 +686,14 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("sensor-rain", "main-controller", g, [-0.24, 0.24, -0.24]);
   }
 
-  // 2h. sensor-ldr
+  // 2h. sensor-ldr (blue LDR sensor module mounted on horizontal black beam inside upper bay!)
   {
     const g = new THREE.Group();
-    g.position.set(-1.34, 1.06, 0.62);
-    addCyl(g, 0.054, 0.060, 0.036, 16, M.enclosureDark, [0, 0.01, 0]);
-    addBox(g, 0.056, 0.010, 0.056, M.pcbBlue, [0, 0.028, 0]);
-    addCyl(g, 0.026, 0.026, 0.012, 14, M.fpcOrange, [0, 0.04, 0]);
-    addMesh(g, new THREE.SphereGeometry(0.052, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.glassClear, [0, 0.024, 0], [0, 0, 0], { noRaycast: true });
-    registerPart("sensor-ldr", "main-controller", g, [-0.24, 0.30, 0.22]);
+    g.position.set(elecCX + 0.30, 0.77, 0.48);
+    addBox(g, 0.10, 0.016, 0.14, M.pcbBlue, [0, 0, 0]);
+    addBox(g, 0.032, 0.030, 0.032, M.dhtBlue, [-0.015, 0.02, -0.03]);
+    addCyl(g, 0.022, 0.022, 0.016, 12, M.fpcOrange, [0, 0.024, 0.068], [Math.PI / 2, 0, 0]);
+    registerPart("sensor-ldr", "main-controller", g, [-0.12, 0.30, 0.24]);
   }
 
   // =========================================================================
@@ -693,26 +734,32 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("roof-rails-screw", "auto-roof", g, [0, -0.04, 0]);
   }
 
-  // 3b. roof-canopy (add slider BEFORE registerPart so every mesh is tagged!)
+  // 3b. roof-canopy — 180° FLIP-OVER BOOK-PAGE HINGE around X = -0.46, Y = 1.21!
+  //   Closed (roofProgress = 0): pivot.rotation.z = 0       -> lays over right garden bay
+  //   Mid    (roofProgress = 0.5): pivot.rotation.z = PI/2  -> stands straight up vertically
+  //   Open   (roofProgress = 1): pivot.rotation.z = PI      -> flipped flat on top of left wood lid!
+  const hingeX = -0.46;
+  const hingeY = railY + 0.05;
   {
     const g = new THREE.Group();
-    const slider = new THREE.Group();
+    const hingePivot = new THREE.Group();
+    hingePivot.position.set(hingeX, hingeY, 0);
     const sheetW = 1.82;
-    const sheetCX = bayCX; // +0.44 (closed over right deck; slides -1.04 left over wood lid when open!)
     const sheetD = 1.48;
-    addBox(slider, sheetW, 0.012, sheetD, M.plasticSheet, [sheetCX, railY + 0.044, 0], [0, 0, 0], { noRaycast: true, castShadow: false });
-    addBox(slider, sheetW + 0.04, 0.026, 0.034, M.aluminum, [sheetCX, railY + 0.04, railZFront]);
-    addBox(slider, sheetW + 0.04, 0.026, 0.034, M.aluminum, [sheetCX, railY + 0.04, railZBack]);
-    for (const rx of [bayLeft + 0.02, bayCX, bayRight - 0.02]) {
-      addBox(slider, 0.028, 0.024, sheetD + 0.04, M.aluminum, [rx, railY + 0.045, 0]);
+    // Hinge axle rod along Z sitting cleanly just above the chrome linear rails
+    addCyl(hingePivot, 0.018, 0.018, sheetD + 0.08, 12, M.steel, [0, 0, 0], [Math.PI / 2, 0, 0]);
+    // Sheet & slim frame extend along +X from hinge (0 .. +sheetW)
+    addBox(hingePivot, sheetW, 0.012, sheetD, M.plasticSheet, [sheetW / 2, 0.008, 0], [0, 0, 0], { noRaycast: true, castShadow: false });
+    addBox(hingePivot, sheetW + 0.02, 0.024, 0.030, M.aluminum, [sheetW / 2, 0.008, railZFront]);
+    addBox(hingePivot, sheetW + 0.02, 0.024, 0.030, M.aluminum, [sheetW / 2, 0.008, railZBack]);
+    for (const rx of [0.02, sheetW / 2, sheetW - 0.02]) {
+      addBox(hingePivot, 0.026, 0.024, sheetD + 0.03, M.aluminum, [rx, 0.008, 0]);
     }
-    for (const bx of [bayLeft + 0.12, bayRight - 0.12]) {
-      addCyl(slider, 0.032, 0.032, 0.12, 14, M.aluminum, [bx, railY, railZFront], [0, 0, Math.PI / 2]);
-      addCyl(slider, 0.032, 0.032, 0.12, 14, M.aluminum, [bx, railY, railZBack], [0, 0, Math.PI / 2]);
-    }
-    addBox(slider, 0.09, 0.052, 0.062, M.brass, [bayLeft + 0.12, railY + 0.03, railZFront - 0.11]);
-    g.add(slider);
-    anim.roofSlideGroup = slider;
+    // 2 brass hinge knuckles & belt pickup lug on hinge spine
+    addBox(hingePivot, 0.08, 0.048, 0.058, M.brass, [0.06, -0.015, railZFront - 0.11]);
+    addBox(hingePivot, 0.08, 0.042, 0.052, M.brass, [0.06, -0.015, -0.45]);
+    g.add(hingePivot);
+    anim.roofSlideGroup = hingePivot;
     registerPart("roof-canopy", "auto-roof", g, [0.22, 0.44, 0]);
   }
 
@@ -732,10 +779,10 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("roof-nema14", "auto-roof", g, [-0.42, 0.22, 0.14]);
   }
 
-  // 3d. roof-esp32-a4988
+  // 3d. roof-esp32-a4988 (seated on rear upper-tier perfboard beside main-esp32!)
   {
     const g = new THREE.Group();
-    g.position.set(elecCX + 0.18, 0.25, -0.32);
+    g.position.set(elecCX + 0.14, 0.74, -0.26);
     addBox(g, 0.30, 0.016, 0.28, M.pcbGreen, [0, -0.02, 0]);
     addBox(g, 0.14, 0.016, 0.18, M.pcbDark, [-0.07, 0.0, 0]);
     addBox(g, 0.09, 0.022, 0.08, M.rfShield, [-0.07, 0.016, -0.02]);
@@ -774,36 +821,40 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
   // 4. SUBSYSTEM: mist-system
   // =========================================================================
 
-  // 4a. mist-tank-pump (clear PET bottle reservoir sitting beside lower right tray, clear of kiosk)
+  // 4a. mist-tank-pump (clear plastic JAR with ORANGE screw lid & yellow label INSIDE lower-left bay!)
   {
     const g = new THREE.Group();
-    g.position.set(bayRight + 0.22, 0.054, -0.06);
-    addCyl(g, 0.155, 0.155, 0.022, 22, M.glassClear, [0, 0.011, 0], [0, 0, 0], { noRaycast: true });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.44, 24, 1, true), M.glassClear);
-    body.position.y = 0.24;
+    g.position.set(elecCX + 0.28, 0.08, 0.48);
+    // Clear cylindrical plastic jar body
+    addCyl(g, 0.165, 0.165, 0.020, 22, M.glassClear, [0, 0.010, 0], [0, 0, 0], { noRaycast: true });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.21, 24, 1, true), M.glassClear);
+    body.position.y = 0.12;
     body.castShadow = false;
     body.userData.noRaycast = true;
     g.add(body);
-    const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.155, 0.12, 24, 1, true), M.glassClear);
-    shoulder.position.y = 0.52;
-    shoulder.castShadow = false;
-    shoulder.userData.noRaycast = true;
-    g.add(shoulder);
-    addCyl(g, 0.054, 0.054, 0.048, 16, M.dhtBlue, [0, 0.60, 0]);
-    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.146, 0.146, 0.30, 22), M.water);
-    water.position.y = 0.17;
+    // Yellow wrap-around label around plastic jar
+    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.168, 0.135, 24, 1, true), M.jarYellowLabel);
+    label.position.y = 0.11;
+    label.userData.noRaycast = true;
+    g.add(label);
+    // Iconic ribbed ORANGE screw lid sitting cleanly beneath lower cardboard shelf cutout!
+    addCyl(g, 0.155, 0.158, 0.056, 22, M.jarOrangeCap, [0, 0.246, 0]);
+    // Clear water volume inside jar
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.145, 20), M.water);
+    water.position.y = 0.095;
     water.castShadow = false;
     g.add(water);
     anim.waterVolume = water;
+    // Mini submersible DC pump inside jar bottom
     const pump = new THREE.Group();
-    pump.position.set(-0.02, 0.09, 0);
-    addCyl(pump, 0.052, 0.056, 0.11, 14, M.darkMetal, [0, 0, 0]);
-    addCyl(pump, 0.015, 0.015, 0.07, 10, M.brass, [0, 0.08, 0]);
+    pump.position.set(-0.02, 0.065, 0);
+    addCyl(pump, 0.048, 0.052, 0.09, 14, M.darkMetal, [0, 0, 0]);
+    addCyl(pump, 0.014, 0.014, 0.06, 10, M.brass, [0, 0.065, 0]);
     g.add(pump);
     anim.pumpGroup = pump;
-    // Clear silicone riser tube from bottle cap -> upper deck nozzle rail
-    addCable(g, [[0, 0.20, 0], [0, 0.66, 0], [-0.10, 0.90, -0.18], [-0.30, 1.00, -0.44], [-0.56, 1.02, -0.58]], 0.012, M.siliconeTube);
-    registerPart("mist-tank-pump", "mist-system", g, [0.36, -0.06, 0.02]);
+    // Clear silicone tube rising straight up through cutout in lower cardboard shelf -> nozzle rail
+    addCable(g, [[0, 0.16, 0], [0, 0.30, 0], [0.06, 0.56, -0.06], [0.30, 0.72, -0.34], [0.68, 0.96, -0.82]], 0.012, M.siliconeTube);
+    registerPart("mist-tank-pump", "mist-system", g, [-0.18, -0.14, 0.28]);
   }
 
   // 4b. mist-nozzle-rail (tucked below rear chrome rail over upper planted trough)
@@ -846,10 +897,10 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("mist-nozzle-rail", "mist-system", g, [0, 0.34, -0.18]);
   }
 
-  // 4c. mist-nodemcu (inside left electronics bay front-left on perfboard #2)
+  // 4c. mist-nodemcu (seated on upper-tier front green perfboard #2!)
   {
     const g = new THREE.Group();
-    g.position.set(elecCX - 0.16, 0.25, 0.34);
+    g.position.set(elecCX - 0.14, 0.74, 0.30);
     addBox(g, 0.28, 0.016, 0.18, M.pcbDark, [0, 0, 0]);
     addBox(g, 0.10, 0.022, 0.09, M.rfShield, [-0.05, 0.018, 0]);
     addBox(g, 0.04, 0.02, 0.045, M.steel, [0.12, 0.016, 0]);
@@ -859,19 +910,34 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("mist-nodemcu", "mist-system", g, [-0.26, 0.24, 0.22]);
   }
 
-  // 4d. mist-uln2803 (mounted on inner right wall of upper cantilevered deck)
+  // 4d. mist-uln2803 (VERTICAL green perfboard on lower left wall: DIP-18 ULN2803 + black headers +
+  //     4-channel ultrasonic mist driver board w/ 4 copper toroid inductors & 4 white JST sockets!)
   {
     const g = new THREE.Group();
-    g.position.set(bayRight - 0.06, 0.84, -0.04);
-    g.rotation.y = -Math.PI / 2;
-    addBox(g, 0.24, 0.16, 0.016, M.pcbGreen, [0, 0, 0]);
-    addBox(g, 0.12, 0.048, 0.022, M.chipBlack, [-0.01, 0.01, 0.016]);
+    g.position.set(elecLeft + 0.085, 0.52, -0.14);
+    g.rotation.y = Math.PI / 2;
+    // Vertical green perfboard
+    addBox(g, 0.54, 0.26, 0.016, M.perfboard, [0, 0, 0]);
+    // DIP-18 ULN2803 Darlington driver IC + dual black female headers
+    addBox(g, 0.044, 0.14, 0.024, M.chipBlack, [-0.18, 0.04, 0.018]);
+    addBox(g, 0.024, 0.21, 0.026, M.chipBlack, [-0.08, 0.0, 0.020]);
+    addBox(g, 0.024, 0.21, 0.026, M.chipBlack, [0.06, 0.0, 0.020]);
+    // 4-channel ultrasonic mist driver daughterboard mounted at bottom edge
+    const mistDrv = new THREE.Group();
+    mistDrv.position.set(0.08, -0.075, 0.032);
+    addBox(mistDrv, 0.34, 0.11, 0.014, M.pcbGreen, [0, 0, 0]);
+    // 4 copper toroid inductors + 4 white JST sockets
     for (let i = 0; i < 4; i++) {
+      const ix = -0.11 + i * 0.074;
+      addMesh(mistDrv, new THREE.TorusGeometry(0.018, 0.008, 8, 12), M.copper, [ix, -0.01, 0.018]);
+      addCyl(mistDrv, 0.014, 0.014, 0.018, 10, M.chipBlack, [ix, -0.01, 0.016], [Math.PI / 2, 0, 0]);
+      addBox(mistDrv, 0.036, 0.024, 0.022, M.jstWhite, [ix, -0.052, 0.016]);
       const lMat = M.ledEmerald.clone();
       anim.ulnLedMats.push(lMat);
-      addMesh(g, new THREE.SphereGeometry(0.010, 8, 8), lMat, [0.07, -0.045 + i * 0.028, 0.015]);
+      addMesh(mistDrv, new THREE.SphereGeometry(0.008, 8, 8), lMat, [ix, 0.032, 0.014]);
     }
-    registerPart("mist-uln2803", "mist-system", g, [0.28, 0.16, -0.06]);
+    g.add(mistDrv);
+    registerPart("mist-uln2803", "mist-system", g, [-0.30, 0.12, -0.08]);
   }
 
   // =========================================================================
@@ -933,7 +999,7 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     registerPart("npk-bpw34-mcp6002", "npk-ec-probe", g, [0.22, 0.08, 0.24]);
   }
 
-  // 5d. npk-pcb-7x9
+  // 5d. npk-pcb-7x9 (detailed green perfboard with 3 copper MOSFET/LED pads, blue resistors & orange ceramic caps!)
   const pcbGroupPos = new THREE.Vector3(npkX, 1.16, npkZ + 0.04);
   const pcbTiltX = -0.62;
   {
@@ -943,6 +1009,19 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     addBox(g, 0.44, 0.33, 0.014, M.pcbGreen, [0, 0, 0]);
     addMesh(g, new THREE.PlaneGeometry(0.436, 0.326), M.npkPcbFront, [0, 0, 0.008]);
     addMesh(g, new THREE.PlaneGeometry(0.436, 0.326), M.npkPcbBack, [0, 0, -0.008], [0, Math.PI, 0]);
+    // 3 square copper driver pads (for 470 / 625 / 890nm LEDs) + blue resistors + orange ceramic caps!
+    for (let i = 0; i < 3; i++) {
+      const px = -0.10 + i * 0.085;
+      addBox(g, 0.056, 0.052, 0.010, M.copper, [px, -0.075, 0.013]);
+      addBox(g, 0.018, 0.014, 0.012, M.chipBlack, [px, -0.075, 0.018]);
+      // Blue metal-film resistor beside each pad
+      addCyl(g, 0.007, 0.007, 0.036, 8, M.resistorBlue, [px + 0.02, -0.02, 0.016], [0, 0, Math.PI / 2]);
+      // Orange ceramic disc capacitor
+      addCyl(g, 0.012, 0.012, 0.008, 10, M.ceramicCap, [px + 0.04, 0.06 - i * 0.035, 0.016], [Math.PI / 2, 0, 0]);
+    }
+    // Twisted red/white output wires exiting lower edge
+    addCable(g, [[-0.08, -0.10, 0.016], [-0.04, -0.18, 0.01], [0.06, -0.22, -0.04]], 0.007, M.ledRed);
+    addCable(g, [[-0.06, -0.10, 0.016], [-0.02, -0.18, 0.01], [0.08, -0.22, -0.04]], 0.006, M.switchWhite);
     for (const [cx, cy] of [[-0.19, 0.135], [0.19, 0.135], [-0.19, -0.135], [0.19, -0.135]]) {
       addCyl(g, 0.011, 0.011, 0.02, 6, M.brass, [cx, cy, 0.004], [Math.PI / 2, 0, 0]);
     }
@@ -1174,15 +1253,20 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     anim.roofProgress += (roofTarget - anim.roofProgress) * Math.min(1, safeDt * 3.8);
     if (Math.abs(roofTarget - anim.roofProgress) < 0.001) anim.roofProgress = roofTarget;
 
+    // 180° FLIP-OVER BOOK-PAGE ROOF PIVOT (0 = closed over right bay, PI/2 = vertical, PI = flipped over left wood lid!)
     if (anim.roofSlideGroup) {
-      anim.roofSlideGroup.position.x = -anim.roofProgress * 1.04;
+      anim.roofSlideGroup.rotation.z = anim.roofProgress * Math.PI;
     }
     const spin = (anim.roofProgress - prevRoof) * 24;
     if (anim.nemaPulley) anim.nemaPulley.rotation.z += spin;
     if (anim.beltRollerRight) anim.beltRollerRight.rotation.z += spin;
 
     if (anim.fanBlades) {
-      anim.fanBlades.rotation.x += safeDt * (mistOn ? 14 : 6.5);
+      anim.fanBlades.rotation.y += safeDt * (mistOn ? 16 : 7.5);
+    }
+    // Soft UV purple-blue grow light glows strongest when canopy is closed over right garden bay
+    if (anim.uvLight) {
+      anim.uvLight.intensity = 0.65 + (1 - anim.roofProgress) * 1.45 + 0.12 * Math.sin(elapsed * 2.2);
     }
 
     if (anim.limitOpenLed) {
@@ -1197,17 +1281,17 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
       if (rainOn) {
         const attr = anim.rainDrops.geometry.attributes.position;
         const arr = attr.array;
-        const sheetMinX = bayLeft - anim.roofProgress * 1.04 - 0.02;
-        const sheetMaxX = bayRight - anim.roofProgress * 1.04 + 0.02;
+        const roofClosed = anim.roofProgress < 0.5;
+        const sheetMinX = roofClosed ? hingeX - 0.02 : -999;
+        const sheetMaxX = roofClosed ? hingeX + 1.84 : -999;
         const streakLen = 0.16;
         for (let i = 0; i < anim.rainData.length; i++) {
           const d = anim.rainData[i];
           d.y -= d.speed * safeDt;
-          const onSheet = d.z >= -0.82 && d.z <= 0.82 && d.x >= sheetMinX && d.x <= sheetMaxX;
+          const onSheet = roofClosed && d.z >= -0.82 && d.z <= 0.82 && d.x >= sheetMinX && d.x <= sheetMaxX;
           const onWood = d.z >= -0.90 && d.z <= 0.90 && d.x >= elecLeft && d.x <= elecRight;
           const inTray = d.z >= -0.88 && d.z <= 1.06 && d.x >= bayLeft && d.x <= bayRight;
-          const floorY = onSheet ? railY + 0.065 : onWood ? topY + 0.055 : inTray ? 0.09 : 0.02;
-          // Never allow drops inside covered footprint to spawn or pierce below canopy/wood lid!
+          const floorY = onSheet ? hingeY + 0.055 : onWood ? topY + 0.055 : inTray ? 0.09 : 0.02;
           if (d.y - streakLen < floorY) {
             d.y = Math.max(floorY + 0.95, 2.25) + (i % 7) * 0.08;
           }
