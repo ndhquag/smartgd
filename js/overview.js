@@ -53,6 +53,7 @@ export function initOverview() {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     last = null;
+    if (document.querySelector("#garden-intro[open],#orbitalView[open]")) return;
     if (lowMotion() || !visible || document.hidden) {
       if (lowMotion() || elapsed > 0) {
         counters.forEach(({ el, target }) => { el.textContent = String(target); });
@@ -66,6 +67,8 @@ export function initOverview() {
   canvas.width = 1008;
   canvas.height = 792;
   ctx?.setTransform(1.5, 0, 0, 1.5, 0, 0);
+  document.addEventListener("lab:resume", sync);
+  document.addEventListener("lab:pause", sync);
   document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", sync);
   if ("IntersectionObserver" in window) {
@@ -84,9 +87,9 @@ export function initOverview() {
     });
     document.querySelectorAll(".context-grid, .workflow-block, .section-head, .team-banner").forEach(el => reveal.observe(el));
   }
-  initReadingProgress();
+  const schedule = initReadingProgress(lowMotion);
   initWorkflow(lowMotion);
-  return { sync };
+  return { sync() { sync(); schedule(); } };
 }
 
 function initWorkflow(lowMotion) {
@@ -123,22 +126,76 @@ function initWorkflow(lowMotion) {
 }
 
 // Đo lại sau khi đổi kích thước, mở accordion hoặc lọc BOM.
-function initReadingProgress() {
+function initReadingProgress(lowMotion) {
   const bar = document.querySelector(".reading-progress");
-  const links = Array.from(document.querySelectorAll(".main-nav a, .mobile-nav a[href^='#']"));
+  const rail = document.createElement("nav");
+  rail.className = "section-rail";
+  rail.setAttribute("aria-label", "Chuyển nhanh giữa các mục");
+  for (const link of document.querySelectorAll(".main-nav [data-nav]")) {
+    const dot = document.createElement("a");
+    dot.href = link.hash;
+    dot.setAttribute("aria-label", link.textContent);
+    rail.append(dot);
+  }
+  document.querySelector("main").after(rail);
+  const links = Array.from(document.querySelectorAll(".main-nav a, .mobile-nav a[href^='#'], .section-rail a"));
   const sections = Array.from(document.querySelectorAll("main > section[id]"));
-  let raf = 0, active = "";
-  function paint() {
+  const headings = Array.from(document.querySelectorAll(".section-mini-head h2"), el => {
+    const words = el.textContent.trim().split(/\s+/).map(word => {
+      const span = document.createElement("span");
+      span.textContent = word;
+      return span;
+    });
+    el.replaceChildren(...words.flatMap((span,i) => i ? [" ", span] : [span]));
+    return { el, words };
+  });
+  let raf = 0, active = "", cy = scrollY, last = 0;
+  const selector = ".context-card, .workflow-step, .arch-card, .sch-card, .member-card";
+  const inDialog = () => document.querySelector("#garden-intro[open],#orbitalView[open]");
+
+  function paint(now) {
     raf = 0;
-    const travel = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    const progress = clamp(scrollY / travel);
+    if (document.hidden || inDialog()) return;
+    const low = lowMotion();
+    const height = innerHeight;
+    const travel = Math.max(1, document.documentElement.scrollHeight - height);
+    const dt = last ? Math.min(now-last, 50) : 16.67;
+    const y = scrollY;
+    // Chỉ làm mượt lớp hiệu ứng. Trình duyệt vẫn điều khiển cuộn và điểm neo.
+    cy += (y-cy)*(1-Math.pow(.88, dt/16.67));
+    if (low || Math.abs(y-cy) < .45 || Math.abs(y-cy) > height) cy = y;
+    last = cy === y ? 0 : now;
+    const lag = Math.max(-height*.16, Math.min(height*.16, y-cy));
     let id = sections[0].id;
     for (const section of sections) {
-      if (section.getBoundingClientRect().top > Math.max(100, innerHeight * .32)) break;
+      if (section.getBoundingClientRect().top > Math.max(100, height*.32)) break;
       id = section.id;
     }
-    if (progress >= .999) id = sections[sections.length - 1].id;
-    bar.style.transform = `scaleX(${progress})`;
+    if (y >= travel-1) id = sections.at(-1).id;
+    const cards = [];
+    // Đọc toàn bộ bố cục trước khi cập nhật style. Danh sách có thể đổi khi lọc.
+    if (!low) {
+      for (const card of document.querySelectorAll(selector)) {
+        const rect = card.getBoundingClientRect();
+        if (rect.top > height*1.3 || rect.bottom < -height*.3) continue;
+        const d = (2*(rect.top+lag)+rect.height-height)/(height+rect.height);
+        const k = ease(clamp((Math.abs(d)-.34)/.66));
+        cards.push([card, k ? (Math.sign(d)*k).toFixed(3) : ""]);
+      }
+    }
+    const phases = headings.map(({el}) => clamp((height*.94-el.getBoundingClientRect().top-lag)/(height*.35)));
+    bar.style.transform = "scaleX("+clamp(cy/travel)+")";
+    for (const [card,k] of cards) {
+      if (card.style.getPropertyValue("--tilt") !== k) {
+        card.style.setProperty("--tilt", k);
+        card.classList.toggle("scroll-tilt", Boolean(k));
+      }
+    }
+    headings.forEach(({words},i) => words.forEach((word,j) => {
+      const value = low ? "" : (.62+.38*ease(clamp(phases[i]*words.length-j))).toFixed(2);
+      if (word.style.opacity !== value) word.style.opacity = value;
+    }));
+    if (cy !== y) schedule();
     if (id === active) return;
     active = id;
     for (const a of links) {
@@ -149,11 +206,15 @@ function initReadingProgress() {
     }
   }
   function schedule() {
-    if (!raf && !document.hidden) raf = requestAnimationFrame(paint);
+    if (!raf && !document.hidden && !inDialog()) raf = requestAnimationFrame(paint);
   }
   addEventListener("scroll", schedule, { passive: true });
   addEventListener("resize", schedule);
   document.addEventListener("visibilitychange", schedule);
-  new ResizeObserver(schedule).observe(document.querySelector("main"));
-  paint();
+  document.addEventListener("lab:resume", schedule);
+  reduced.addEventListener("change", schedule);
+  const observer = new ResizeObserver(schedule);
+  sections.forEach(section => observer.observe(section));
+  schedule();
+  return schedule;
 }

@@ -6,7 +6,9 @@ import {
   SCHEMATICS
 } from "./data/project-data.js";
 import { Garden3DEngine } from "./scene/garden-engine.js";
-import { initOverview } from "./overview.js";
+import { initOrbit } from "./orbit.js";
+import { attachStudio } from "./intro.js";
+import { initOverview } from "./overview.js?v=intro1";
 
 const BOM_STORAGE_KEY = "kvtm_bom_overrides_v1";
 const ECO_STORAGE_KEY = "kvtm_eco_mode_v1";
@@ -1029,6 +1031,7 @@ function init3DEngine() {
       fallbackMsg.textContent = `Không thể khởi tạo WebGL 3D (${err?.message || "lỗi không xác định"}). Toàn bộ danh sách linh kiện, bảng thông số, sơ đồ PCB và dự toán BOM vẫn hoạt động bình thường.`;
     }
   }
+  attachStudio(engine);
 }
 
 /* ==================== EVENT BINDINGS ==================== */
@@ -1436,6 +1439,10 @@ function boot() {
   fxCtl = initOverview();
   setEcoMode(state.ecoMode);
   init3DEngine();
+  initOrbit(id => {
+    setExplode(0, 0);
+    selectSubsystem(id, { scrollStudio: true, isolate: true, flyTo: true });
+  });
 }
 
 boot();
