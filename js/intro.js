@@ -1,94 +1,34 @@
-// Tạo hạt từ mặt nạ chữ có dấu. Không phụ thuộc mạng hay thư viện hiệu ứng.
-const dialog = document.getElementById("garden-intro");
-const sky = document.getElementById("intro-sky");
-const studio = document.getElementById("studio");
-const viewport = document.getElementById("garden-viewport");
-const studioReplay = document.getElementById("studio-replay");
-const replay = document.getElementById("replay-intro");
-const skip = document.getElementById("skip-intro");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const clamp = n => Math.min(1, Math.max(0, n));
-const ramp = (t, a, b) => { const u = clamp((t - a) / (b - a)); return u*u*(3-2*u); };
-const mix = (a,b,t) => a + (b-a)*t;
-const tau = Math.PI*2;
-const duration = 5100;
-let engine, flight, raf, last, elapsed, w, h, ctx, mask, dots, stars, rect, dpr;
-let failsafe, ready = false, positioned = false, autoEntry = !!dialog.dataset.enterStudio;
-let running = false, spark;
+// Tiêu đề, quỹ đạo và Studio cùng dùng vị trí cuộn của một khung cố định.
+const el = id => document.getElementById(id);
+const track=el("start"), stage=el("stage"), studio=el("studio-view"), viewport=el("garden-viewport");
+const map=el("orbitalView"), intro=el("garden-intro"), canvas=el("intro-sky");
+const ctx=canvas.getContext("2d");
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const low=()=>reduced.matches || document.body.classList.contains("eco-mode");
+const clamp=x=>Math.min(1,Math.max(0,x));
+const ramp=(t,a,b)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x);};
+const tau=2*Math.PI;
+const floor=new Map();
+let engine,orbit,rect,w,h,dpr,range,top,raf=0,last=0,progress=null,phase;
+let stars=[],seeds=[],glow,dy=0,dx=0,baseZoom=.4,covered=false;
 export function attachStudio(instance) {
-  engine = instance;
-  ready = true;
-  if (autoEntry && engine) {
-    // Đặt mái về trạng thái khởi động ngay cả khi bỏ qua trước khung hình đầu.
-    for (let i=0;i<35;i++) engine.model.updateSimulation(.05,0,engine.simState);
-    engine.model.rootGroup.updateMatrixWorld(true);
-    engine.renderer.shadowMap.needsUpdate=true;
-  }
-  if (autoEntry && !running && !location.hash) {
-    // Bỏ qua khi tải chậm: đo lại sau khi đã tạo các thẻ phía trên Studio.
-    positionStudio();
-    enterStudio();
-  } else if (running && positioned) positionStudio();
-}
-
-function layout() {
-  w = dialog.clientWidth;
-  h = dialog.clientHeight;
-  dpr = Math.min(1.5, devicePixelRatio || 1);
-  sky.width = Math.round(w*dpr);
-  sky.height = Math.round(h*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  if (positioned) positionStudio();
-  const lines = w < 760 && h > w*.8 ? ["Khu Vườn", "Thông Minh"] : ["Khu Vườn Thông Minh"];
-  const font = '800 100px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.font = font;
-  const units = Math.max(...lines.map(line => ctx.measureText(line).width))/100;
-  const size = Math.min(w*.86/units, h*.22, 152);
-  const width = Math.ceil(size*(units+.24)), height = Math.ceil(size*(lines.length*1.23+.25));
-  mask = document.createElement("canvas");
-  mask.width = Math.ceil(width*dpr);
-  mask.height = Math.ceil(height*dpr);
-  const m = mask.getContext("2d");
-  m.scale(dpr,dpr);
-  m.font = font.replace("100px", size+"px");
-  m.textAlign = "center";
-  const gradient = m.createLinearGradient(0,0,width,height);
-  gradient.addColorStop(0, "#6affc3");
-  gradient.addColorStop(.46, "#eefff4");
-  gradient.addColorStop(1, "#bdff72");
-  m.fillStyle = gradient;
-  lines.forEach((line,i) => m.fillText(line,width/2,height/2+size*(.34+1.23*(i-(lines.length-1)/2))));
-  // Dùng chung một quầng sáng nhỏ cho các hạt nổi bật.
-  spark = document.createElement("canvas");
-  spark.width = spark.height = 32;
-  const sc = spark.getContext("2d");
-  const halo = sc.createRadialGradient(16,16,0,16,16,16);
-  halo.addColorStop(0, "#f7ffdf");
-  halo.addColorStop(.15, "#b3ffb6cc");
-  halo.addColorStop(.36, "#56ffbc57");
-  halo.addColorStop(1, "#12ffa600");
-  sc.fillStyle = halo;
-  sc.fillRect(0,0,32,32);
-  const pixels = m.getImageData(0,0,mask.width,mask.height).data;
-  const stride = Math.max(1,Math.sqrt(mask.width*mask.height/(w<700?9200:16500)));
-  dots = [];
-  for(let y=.5;y<mask.height;y+=stride) for(let x=.5;x<mask.width;x+=stride) {
-    if (pixels[4*(Math.floor(y)*mask.width+Math.floor(x))+3] < 100) continue;
-    const a = Math.random()*tau, k = Math.random();
-    dots.push({x:x/dpr-width/2,y:y/dpr-height/2,a,k,
-      radius:Math.sqrt(Math.random())*.69, size:Math.max(.95,stride/dpr*(.38+k*.51)),
-      delay:k*.43 + .23*x/mask.width});
-  }
-  stars = Array.from({length:Math.min(270,Math.floor(w*.29))}, () =>
-    [Math.random()*w,Math.random()*h,Math.random()*tau,Math.random()*1.5+.5]);
-}
-
-// Định vị trong lúc nền còn kín. Không cuộn qua các mục trung gian.
-function positionStudio() {
-  studio.scrollIntoView({block:"start", behavior:"instant"});
+  engine=instance;
+  if (!engine) return;
+  // Đặt mái về tư thế khởi động trước khi đo hình chiếu.
+  for(let i=0;i<35;i++) engine.model.updateSimulation(.05,0,engine.simState);
+  engine.model.rootGroup.updateMatrixWorld(true);
+  engine.renderer.shadowMap.needsUpdate=true;
+  floor.clear();
+  engine.scene.getObjectByName("studio-pedestal-floor")?.traverse(node=>{
+    if (node.material?.transparent) floor.set(node.material,node.material.opacity);
+  });
   rect=viewport.getBoundingClientRect();
-  positioned=true;
-  document.dispatchEvent(new Event("lab:studio"));
+  fitCamera();
+  // Giữ cuộn dọc xuyên suốt. Alt + cuộn, pinch và toàn màn hình vẫn dùng OrbitControls.
+  engine.renderer.domElement.addEventListener("wheel",e=>{
+    if (!e.altKey && !e.ctrlKey && !el("studio-shell").classList.contains("is-fullscreen")) e.stopImmediatePropagation();
+  },{capture:true,passive:true});
+  if (phase) measure();
 }
 
 // Khớp phối cảnh với vùng trống giữa thanh chế độ và bảng điều khiển.
@@ -97,8 +37,9 @@ function fitCamera() {
   const {camera, controls, raycastTargets}=engine;
   const tan=Math.tan(camera.fov*Math.PI/360);
   const sx=tan*rect.width/rect.height*.91;
-  const top=studio.querySelector(".vp-top-bar").getBoundingClientRect().bottom-rect.top;
-  const bottom=rect.bottom-document.getElementById("control-dock").getBoundingClientRect().top;
+  const toolbar=studio.querySelector(".vp-top-bar");
+  const top=toolbar.offsetTop+toolbar.offsetHeight;
+  const bottom=rect.height-el("control-dock").offsetTop;
   const up=tan*Math.max(.4, 1-2*(top+12)/rect.height);
   const down=tan*Math.max(.4, 1-2*(bottom+12)/rect.height);
   const inv=camera.quaternion.clone().invert();
@@ -127,205 +68,187 @@ function fitCamera() {
   engine.defaultCamPos.copy(camera.position);
 }
 
-function prepareFlight() {
-  if (!engine || flight) return;
-  const {camera,controls,camTween}=engine;
-  // Xem lại intro từ một linh kiện sẽ trở về chính góc đang xem.
-  if (camTween) {
-    camera.position.copy(camTween.endPos);
-    controls.target.copy(camTween.endTarget);
-    engine.camTween=null;
-    controls.update();
+// Điểm đích lấy trực tiếp từ hai dòng tiêu đề, dùng cùng font và khoảng cách chữ.
+function particles() {
+  if (!ctx) return;
+  dpr=Math.min(devicePixelRatio||1,1.5);
+  canvas.width=Math.round(w*dpr);
+  canvas.height=Math.round(h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  let seed=1997;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const mask=document.createElement("canvas");
+  mask.width=w; mask.height=h;
+  const ink=mask.getContext("2d",{willReadFrequently:true});
+  const title=el("intro-title"), style=getComputedStyle(title);
+  const size=parseFloat(style.fontSize), line=parseFloat(style.lineHeight);
+  ink.font=style.fontWeight+" "+size+"px "+style.fontFamily;
+  ink.letterSpacing=style.letterSpacing;
+  ink.wordSpacing=style.wordSpacing;
+  ink.textAlign="center";
+  const center=title.offsetTop+title.offsetParent.offsetTop+title.offsetHeight/2;
+  for (const [i,word] of ["Khu Vườn","Thông Minh"].entries()) {
+    ink.fillText(word,w/2,center+(i-.5)*line+size*.34);
   }
-  if (autoEntry) fitCamera();
-  const end=camera.position.clone();
-  const axis=end.clone().sub(controls.target);
-  const scale=Math.max(1,Math.min(2.25, controls.maxDistance/axis.length()));
-  const floor=new Map();
-  engine.scene.getObjectByName("studio-pedestal-floor")?.traverse(o=>{
-    if (o.material?.transparent) floor.set(o.material,o.material.opacity);
-  });
-  flight={end,floor,axis,scale};
+  const pixels=ink.getImageData(0,0,mask.width,mask.height).data;
+  const step=Math.max(1,Math.round(size/36));
+  seeds=[];
+  for(let y=0;y<h;y+=step) for(let x=0;x<w;x+=step) {
+    if(pixels[(y*mask.width+x)*4+3]<120) continue;
+    seeds.push({x,y,angle:random()*tau,z:random(),s:random(),delay:random()*.05});
+  }
+  stars=Array.from({length:Math.min(2200,Math.floor(w*1.35))},()=>[random(),random(),random(),random()]);
+  glow=document.createElement("canvas");
+  glow.width=glow.height=42;
+  const g=glow.getContext("2d"), light=g.createRadialGradient(21,21,0,21,21,21);
+  light.addColorStop(0,"#ffffff");light.addColorStop(.1,"#ceffef");light.addColorStop(.26,"#4fffc995");light.addColorStop(1,"#17ffc100");
+  g.fillStyle=light;g.fillRect(0,0,42,42);
 }
 
-function enterStudio() {
-  if (!ready) return;
-  if (!positioned) positionStudio();
-  if (autoEntry && !flight && engine) fitCamera();
-  if (engine && (!flight || elapsed<4880)) {
-    // Vẽ đúng tư thế ngay trong khung hình bấm bỏ qua.
-    engine.controls.update();
-    engine.renderer.render(engine.scene,engine.camera);
-  }
-  autoEntry=false;
-  studio.focus({preventScroll:true});
-}
-
-function light(x,y,r,color,alpha) {
-  const g=ctx.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,"#f3ffed");
-  g.addColorStop(.08,color);
-  g.addColorStop(.33,color+"48");
-  g.addColorStop(1,color+"00");
-  ctx.fillStyle=g;
-  ctx.globalAlpha=alpha;
-  ctx.fillRect(x-r,y-r,r*2,r*2);
-}
-function paint(t) {
-  const release = ramp(t,2540,3600);
-  const move = ramp(t,2500,3680);
-  const blend = ramp(t,3540,4700);
-  if (t>=1650 && !positioned) positionStudio();
-  if (t>=2570) {
-    prepareFlight();
-    if (flight) {
-      // Chỉ thay đổi khoảng cách, giữ nguyên trục nhìn của OrbitControls.
-      const u=ramp(t,2630,4880);
-      // Lấy log khoảng cách để tốc độ phóng đại không tăng vọt lúc đến gần.
-      engine.camera.position.copy(flight.end).addScaledVector(flight.axis,flight.scale**(1-u)-1);
-    }
-  }
-  dialog.style.setProperty("--time",t/duration);
-  dialog.style.setProperty("--caption",1-ramp(t,3180,4010));
-  dialog.style.setProperty("--blend",ramp(t,2780,3650));
-  if (t>=3650) studio.style.setProperty("--studio-ui",ramp(t,3650,5010));
-  if (t>=2700 && flight) {
-    const floorAlpha=ramp(t,3520,4630);
-    for (const [material,opacity] of flight.floor) material.opacity=opacity*floorAlpha;
-  }
-  dialog.style.setProperty("--exit",1-ramp(t,4610,duration));
+function paintSky(p) {
+  if(!ctx || p>=.94)return;
   ctx.clearRect(0,0,w,h);
+  const focus=ramp(p,.26,.51), exit=ramp(p,.61,.93);
+  const cx=w*.5,cy=h*.5;
+  const rx=Math.min(w*.445,h*.84), ry=Math.min(h*.345,w*.38);
   ctx.save();
-  ctx.globalCompositeOperation="lighter";
-  ctx.fillStyle="#96edc8";
-  for (const [x,y,a,s] of stars) {
-    ctx.globalAlpha=(.37+.22*Math.sin(a+t*.0017))*(1-blend);
-    ctx.fillRect(x,y,s,s);
-  }
-  const cx=rect ? mix(w/2,rect.left+rect.width/2,move) : w/2;
-  const cy=rect ? mix(h*.49,rect.top+rect.height/2,move) : h*.49;
   ctx.translate(cx,cy);
-  const radius=Math.min(w*.40,h*.42);
-  const burst=ramp(t,0,530), merge=ramp(t,270,1650);
-  light(0,0,radius*(.26+burst*.98),"#46ffac",(.32+.44*Math.sin(burst*Math.PI))*(1-merge));
-  const ringSize=radius*(.36+burst*.62+release*.12+.42*ramp(t,3350,4680));
-  for(let k=0;k<3;k++) {
+  ctx.globalCompositeOperation="lighter";
+  // Độ sâu và bán kính của các vành sáng thay đổi theo cuộn.
+  for(let j=0;j<3;j++){
     ctx.save();
-    ctx.rotate((k-1)*.31 + t*.00012*(k-1));
-    const ry=ringSize*(.26+.09*k);
-    ctx.strokeStyle=["#a6ff67","#4efcb0","#7ddaff"][k];
-    ctx.globalAlpha=(1-blend)*(.22-.135*merge+.24*release);
-    ctx.lineWidth=1;
-    ctx.beginPath();ctx.ellipse(0,0,ringSize,ry,0,0,tau);ctx.stroke();
-    const a=k*2.1+t*.001;
-    light(ringSize*Math.cos(a),ry*Math.sin(a),13,"#8effbf",.8*(1-blend));
+    ctx.rotate((j===0?-.24:j===1?.24:-.48)*(1-focus)+p*.25);
+    const a=rx*(1+j*.09)*(1+exit*.62),b=ry*(1-j*.14);
+    const line=ctx.createLinearGradient(-a,0,a,0);
+    line.addColorStop(0,"#75ffc3");line.addColorStop(.31,"#5fecfd24");line.addColorStop(.68,"#99ff7422");line.addColorStop(1,"#afff71");
+    ctx.strokeStyle=line;ctx.globalAlpha=(.7-j*.18)*(1-focus*.86);
+    ctx.beginPath();ctx.ellipse(0,0,a,b,0,0,tau);ctx.stroke();
+    for(let i=0;i<4;i++){
+      const t=(i*.5+j*.24)*Math.PI+p*(j+2),r=i===0?15:7;
+      ctx.drawImage(glow,a*Math.cos(t)-r,b*Math.sin(t)-r,2*r,2*r);
+    }
     ctx.restore();
   }
-  if(t<4150) {
-    const fade=ramp(t,0,210)*(1-ramp(t,3320,4150));
-    for (const d of dots) {
-      const u=ramp(t,260+650*d.delay,1250+680*d.delay);
-      const f=ramp(t,2500+d.delay*480,3150+d.delay*930);
-      const a=d.a+(1-u)*1.9+f*2.4;
-      const length=d.radius*burst*(1-u);
-      const x=d.x*u*(1-f)+Math.cos(a)*(w*length+ringSize*f*(.9+d.k*.2));
-      const y=d.y*u*(1-f)+Math.sin(a)*(h*length+ringSize*f*.38);
-      ctx.globalAlpha=fade*(.46+d.k*.54)*(1-.63*u*(1-f))*(1-f*.46);
-      ctx.fillStyle=d.k<.33?"#78fbd0":d.k<.78?"#bdfc81":"#f0fff9";
-      if (d.k>.77 && (u<1 || f>0)) {
-        const r=d.size*(2.8+.9*Math.sin(4*a+t*.006));
-        ctx.drawImage(spark,x-r,y-r,r*2,r*2);
-      } else {
-        ctx.fillRect(x-d.size/2,y-d.size/2,d.size,d.size);
-      }
+  for(const [a,b,z,k] of stars){
+    let x,y;
+    if(k<.65){
+      const theta=tau*a+p*(.45+z);
+      const jitter=(b-.5)*(.05+z**4*.48);
+      const f=(1+jitter)*(1+exit*.48);
+      const tilt=-.24*(1-focus)+p*.25;
+      const u=rx*f*Math.cos(theta),v=ry*f*Math.sin(theta);
+      x=u*Math.cos(tilt)-v*Math.sin(tilt);
+      y=u*Math.sin(tilt)+v*Math.cos(tilt);
+    } else {
+      const f=1+p*z*1.2;
+      x=(a-.5)*w*f;y=(b-.5)*h*f;
     }
+    const s=.5+z**3*1.6;
+    ctx.globalAlpha=(.23+.6*z)*(1-.63*focus);
+    if(z>.945) ctx.drawImage(glow,x-5,y-5,10,10);
+    else {ctx.fillStyle=b>.53?"#88ffda":"#c5fb92";ctx.fillRect(x,y,s,s);}
   }
-  const ink=ramp(t,1300,1830)*(1-ramp(t,2480,2930));
-  if(ink>0) {
-    const mw=mask.width/dpr,mh=mask.height/dpr;
-    ctx.shadowColor="#59ff8b";
-    ctx.shadowBlur=24*dpr;
-    ctx.globalAlpha=ink*.57;
-    ctx.drawImage(mask,-mw/2,-mh/2,mw,mh);
-    ctx.globalCompositeOperation="source-over";
-    ctx.globalAlpha=ink;
-    ctx.shadowBlur=6*dpr;
-    ctx.drawImage(mask,-mw/2,-mh/2,mw,mh);
+  if(p>.017 && p<.42) for(const d of seeds){
+    const f=ramp(p,.089+d.delay,.296+d.delay);
+    const a=d.angle+f*(1.1+d.s);
+    const r=(.42+d.z*.72)*(1+exit*.5);
+    const x=(d.x-cx)*(1-f)+rx*Math.cos(a)*f*r;
+    const y=(d.y-cy)*(1-f)+ry*Math.sin(a)*f*r;
+    const s=.9+d.s*1.45;
+    ctx.globalAlpha=ramp(p,.017,.094)*(1-ramp(p,.238,.41))*(.32+.68*d.z);
+    if (d.s>.86) ctx.drawImage(glow,x-6,y-6,12,12);
+    else {ctx.fillStyle=d.z>.46?"#b4ff8a":"#ccfff1";ctx.fillRect(x,y,s,s);}
   }
   ctx.restore();
 }
-function finishFlight() {
-  if (!flight) return;
-  engine.camera.position.copy(flight.end);
-  for (const [material,opacity] of flight.floor) material.opacity=opacity;
+
+function measure(){
+  w=stage.clientWidth;h=stage.clientHeight;
+  range=el("studio").offsetTop;
+  top=track.getBoundingClientRect().top+scrollY-parseFloat(getComputedStyle(stage).top);
+  const shell=studio.querySelector(".viewport-frame").getBoundingClientRect();
+  rect={width:viewport.clientWidth,height:viewport.clientHeight};
+  // Lọc theo thao tác của người dùng để đổi kích thước không làm mất góc đã chọn.
+  if(engine && !engine.camTween && !engine.selectedPartId && !engine.selectedSubsystemId &&
+      engine.camera.position.distanceToSquared(engine.defaultCamPos)<.0001 &&
+      !engine.currentSysExplode && !engine.currentSubExplode) fitCamera();
+  const stageRect=stage.getBoundingClientRect(), field=el("orb-stage").getBoundingClientRect();
+  dx=w/2-(shell.left+shell.width/2-stageRect.left);
+  dy=field.top+field.height/2-shell.top-shell.height/2;
+  baseZoom=Math.max(.19,Math.min(.61,field.height*.54/rect.height,w*.315/rect.width));
+  particles();
+  last=0;
+  schedule();
 }
-function stop(enter=true) {
-  if (!running) return;
-  running=false;
-  clearTimeout(failsafe);
-  cancelAnimationFrame(raf);
-  finishFlight();
-  if (enter && !positioned) positionStudio();
-  mask=spark=dots=stars=null;
-  sky.width=sky.height=1;
-  dialog.close();
-  dialog.removeAttribute("style");
-  studio.style.removeProperty("--studio-ui");
-  if (enter) enterStudio();
-  else autoEntry=false;
-  flight=null;
-  document.dispatchEvent(new Event("lab:resume"));
-}
-function frame(now) {
-  if (!running || document.hidden) return;
-  if (!dialog.open) return stop();
-  elapsed+=last===null ? 0 : Math.min(100,now-last);
+
+function update(now) {
+  raf=0;
+  if(document.hidden||!range)return;
+  const raw=(scrollY-top)/range, target=clamp(raw);
+  const simple=low();
+  const dt=last?Math.min(50,now-last):16;
+  if(progress===null||simple||raw>1.22) progress=target;
+  else progress+=(target-progress)*(1-Math.exp(-dt/62));
+  if(Math.abs(target-progress)<.00065)progress=target;
   last=now;
-  // Chờ mô-đun Studio trong lúc chữ còn rõ, nút bỏ qua vẫn hoạt động.
-  if (elapsed>2490 && !ready) elapsed=2490;
-  if (elapsed>=duration) return stop();
-  try { paint(elapsed); }
-  catch (error) { console.warn("Kết thúc intro",error); stop(); return; }
-  raf=requestAnimationFrame(frame);
+  const p=progress;
+  // Từ phần tổng quan trở đi chỉ thanh tiến trình và các thẻ cần theo dõi cuộn.
+  if (raw>2 && phase==="studio" && stage.style.getPropertyValue("--exit")==="1") return;
+  const next=p<.274?"start":p<.797?"map":"studio";
+  const ui=ramp(p,.712,.942), showMap=ramp(p,.172,.33)*(1-ramp(p,.61,.79));
+  const cameraIn=ramp(p,.21,.384), approach=ramp(p,.566,.945);
+  const out=clamp((raw-1)*range/h);
+  const props=stage.style;
+  props.setProperty("--copy",1-ramp(p,.035,.139));
+  props.setProperty("--lift",simple?0:ramp(p,.015,.205));
+  props.setProperty("--light",1-ui);
+  props.setProperty("--map",showMap);
+  props.setProperty("--ui",ui);
+  props.setProperty("--exit",simple?0:ramp(out,.12,.94));
+  props.setProperty("--model",cameraIn);
+  props.setProperty("--sky",1-ramp(p,.65,.935));
+  const delta=1-approach;
+  props.setProperty("--dx",dx*delta+"px");props.setProperty("--dy",dy*delta+"px");
+  // Giữ đúng tâm và góc do người xem chọn, dùng ống kính của Studio để phóng đại.
+  if(engine){
+    const floorAlpha=.12*cameraIn+.88*ramp(p,.74,.95);
+    for(const [material,opacity] of floor)material.opacity=opacity*floorAlpha;
+    const lens=simple ? (p<.78?baseZoom:1) : (baseZoom*(.56+.4*cameraIn+.08*ramp(p,.305,.655)))**(1-approach);
+    if(engine.camera.zoom!==lens){
+      engine.camera.zoom=lens;
+      engine.camera.updateProjectionMatrix();
+    }
+  }
+  if(phase!==next) {
+    if (phase==="map") orbit?.leave(next);
+    phase=stage.dataset.phase=next;
+    map.inert=phase!=="map";
+    studio.inert=phase!=="studio";
+    intro.inert=phase!=="start";
+    document.dispatchEvent(new Event("lab:phase"));
+  }
+  stage.classList.toggle("in-flight",ui<1);
+  if(p<.94 && el("studio-shell").classList.contains("is-fullscreen")) el("btn-studio-fullscreen").click();
+  // Đặt canvas đã khuất ra ngoài vùng nhìn để IntersectionObserver dừng WebGL.
+  if(covered!==(p<.188)) {covered=p<.188;stage.classList.toggle("covered",covered);}
+  orbit?.scrub(showMap,simple?0:(ramp(p,.17,.39)-1)*.84+ramp(p,.59,.8)*.92+(p-.48)*.66);
+  if (p<.935) paintSky(simple?(p<.22?0:.52):p);
+  if(progress!==target)schedule();
 }
-function start() {
-  if (running) return;
-  running=true;
-  positioned=false;
-  rect=null;
-  try {
-    if (!dialog.open) dialog.showModal();
-    document.dispatchEvent(new Event("lab:pause"));
-    if (!ready) failsafe=setTimeout(()=>{if(!ready)stop();},9000);
-    elapsed=0;
-    last=null;
-    ctx=sky.getContext("2d");
-    layout();
-    dialog.dispatchEvent(new Event("ready"));
-    raf=requestAnimationFrame(frame);
-  } catch { stop(); }
-}
-if (dialog.showModal) {
-  replay.hidden=studioReplay.hidden=false;
-  for (const button of [replay, studioReplay]) button.addEventListener("click",start);
-  skip.addEventListener("click",()=>stop());
-  dialog.addEventListener("cancel",e=>{e.preventDefault();stop();});
-  dialog.addEventListener("close",()=>{ if(!dialog.open)stop(); });
-  dialog.addEventListener("keydown",e=>e.stopPropagation());
-  window.addEventListener("pagehide",()=>stop(false));
-  window.addEventListener("hashchange",()=>stop(false));
-  window.addEventListener("resize",()=>{
-    if(!running)return;
-    finishFlight();
-    flight=null;
-    layout();
-  });
-  reduced.addEventListener("change",()=>{if(reduced.matches)stop();});
-  document.addEventListener("visibilitychange",()=>{
-    if (!running) return;
-    cancelAnimationFrame(raf);
-    last=null;
-    if (!document.hidden) raf=requestAnimationFrame(frame);
-  });
-  if(dialog.open)start();
+function schedule(){if(!raf&&!document.hidden)raf=requestAnimationFrame(update);}
+export function initJourney(controller){
+  orbit=controller;
+  new ResizeObserver(measure).observe(stage);
+  document.fonts.ready.then(measure);
+  const hints=studio.querySelector(".vp-hint");
+  const full=el("studio-shell");
+  new MutationObserver(()=>{
+    hints.textContent=full.classList.contains("is-fullscreen")?"Kéo để xoay · Cuộn để zoom":"Kéo để xoay · Alt + cuộn để zoom";
+  }).observe(full,{attributes:true,attributeFilter:["class"]});
+  addEventListener("scroll",schedule,{passive:true});
+  addEventListener("pageshow",schedule);
+  document.addEventListener("visibilitychange",schedule);
+  document.addEventListener("lab:motion",schedule);
+  reduced.addEventListener("change",schedule);
+  measure();
 }

@@ -17,18 +17,15 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 export function initOrbit(navigate, currentId) {
   const el=id=>document.getElementById(id);
-  const dialog=el("orbitalView"), stage=el("orb-stage"), sky=el("orb-sky"), dock=el("orb-dock");
+  const panel=el("orbitalView"), stage=el("orb-stage"), sky=el("orb-sky"), dock=el("orb-dock");
   const ctx=sky.getContext("2d");
-  if (!ctx || !dialog.showModal) return;
-  const core=document.querySelector(".brand-mark svg").cloneNode(true);
-  core.querySelector("defs").remove();
-  core.querySelector("path").setAttribute("stroke","#98ffd2");
-  stage.querySelector(".orb-core").append(core);
+  if (!ctx) return;
+  let visible=false, scrollAngle=0, pending=null;
   const low=()=>reduced.matches || document.body.classList.contains("eco-mode");
   const stars=Array.from({length:140},()=>[Math.random(),Math.random(),Math.random()]);
   let w,h,cw,ch,raf=0,last=0,clock=0,active=-1,drag=null,velocity=0;
-  let yaw=0,pitch=1.02,roll=0,zoom=1,focus=null,multi=false,auto=false,view=0,launch=0;
-  const modes=[1.02,1.46,.39], labels=["Góc nghiêng","Nhìn từ trên","Nhìn ngang"];
+  let yaw=0,pitch=1.02,roll=0,focus=null,multi=false,auto=false,view=0;
+  const modes=[1.02,1.46,.68], labels=["Góc nghiêng","Nhìn từ trên","Nhìn ngang"];
   const nodes=SUBSYSTEMS.map((sub,i)=>{
     const card=document.createElement("button"), button=document.createElement("button");
     const id=String(i+1).padStart(2,"0");
@@ -61,11 +58,13 @@ export function initOrbit(navigate, currentId) {
     el("orb-name").textContent=nodes[i].sub.name;
   }
   function spin(enabled) {
+    if(enabled) pending=null;
     auto=enabled;
     el("orb-auto").setAttribute("aria-pressed",String(auto));
     wake();
   }
   function choose(i) {
+    pending=nodes[i].sub.id;
     spin(false);
     velocity=0;
     select(i);
@@ -83,14 +82,15 @@ export function initOrbit(navigate, currentId) {
     wake();
   }
   function reset() {
+    pending=null;
     drag=focus=null;
     view=yaw=roll=velocity=0;
-    pitch=modes[0]; zoom=1; multi=false;
+    pitch=modes[0]; multi=false;
     el("orb-mode").setAttribute("aria-pressed","false");
     el("orb-view").textContent=labels[0];
     nodes.forEach(n=>{
       n.x=n.y=n.vx=n.vy=0;
-      n.card.classList.remove("dragging","launch");
+      n.card.classList.remove("dragging");
     });
     select(0);
     spin(false);
@@ -102,13 +102,13 @@ export function initOrbit(navigate, currentId) {
     const d=multi ? .13*Math.sin(i*2.4) : 0;
     const y=d*Math.cos(pitch)+z*Math.sin(pitch);
     const depth=z*Math.cos(pitch)-d*Math.sin(pitch);
-    const scale=zoom/(1-.12*depth);
+    const scale=1/(1-.12*depth);
     const a=x*Math.cos(roll)-y*Math.sin(roll);
     const b=x*Math.sin(roll)+y*Math.cos(roll);
     const rx=Math.min(w*.397, w/2-cw*.56, h*.93);
     // Giãn hai thẻ ở xa trên màn hình hẹp.
-    const spread=w<420 ? 1+.3*(1-Math.abs(a)) : 1;
-    const ry=h*.5-ch*.63;
+    const spread=w<540 ? 1+.32*(1-Math.abs(a)) : 1;
+    const ry=Math.max(12,h*.5-ch*.6);
     return {x:w/2+a*rx*scale*spread, y:h/2+b*ry*scale, depth, scale};
   }
 
@@ -130,12 +130,12 @@ export function initOrbit(navigate, currentId) {
       ctx.stroke();
     }
     ctx.save();ctx.translate(w/2,h/2);
-    const r=Math.max(24,Math.min(w*.099,h*.15,96));
+    const r=Math.max(25,Math.min(w*.21,h*.40,275));
     for(let j=0;j<3;j++) {
-      const angle=j*1.04+.26*clock+yaw*.3;
+      const angle=j*1.04+.26*clock+(yaw+scrollAngle)*.3;
       const radius=r*(.9+j*.12);
       ctx.rotate(angle);
-      ctx.strokeStyle=["#38eebbb0","#bef971ad","#79d9ff82"][j];
+      ctx.strokeStyle=["#38eebb62","#bef97152","#79d9ff42"][j];
       ctx.beginPath();ctx.ellipse(0,0,radius,radius*(.37+.19*Math.cos(clock+j)),0,0,tau);ctx.stroke();
       ctx.fillStyle="#aaffde";
       ctx.beginPath();ctx.arc(radius,0,2.6,0,tau);ctx.fill();
@@ -144,11 +144,11 @@ export function initOrbit(navigate, currentId) {
     ctx.restore();
   }
   function wake() {
-    if (!raf && !document.hidden && dialog.open && !launch) raf=requestAnimationFrame(draw);
+    if (!raf && !document.hidden && visible) raf=requestAnimationFrame(draw);
   }
   function draw(now) {
     raf=0;
-    if(!dialog.open||document.hidden||launch)return;
+    if(!visible||document.hidden)return;
     const dt=clamp((now-last)/1000,.001,.043);
     last=now;
     if(focus!==null) {
@@ -160,9 +160,30 @@ export function initOrbit(navigate, currentId) {
       velocity*=Math.exp(-dt*6);
       if(Math.abs(velocity)<.008)velocity=0;
     }
-    const positions=nodes.map((n,i)=>project(n.phase+yaw,i));
+    const positions=nodes.map((n,i)=>project(n.phase+yaw+scrollAngle,i));
     if (focus===null && (auto||velocity||drag?.index===-1)) {
       select(positions.reduce((best,p,i)=>p.depth>positions[best].depth?i:best,0));
+    }
+    // Giữ khoảng hở cho các thẻ cùng hàng, kể cả khi nhìn ngang.
+    const gapX=cw*1.025+6, gapY=ch*1.04+6;
+    for(let pass=0;pass<7;pass++) {
+      for(let i=0;i<positions.length;i++) {
+        const p=positions[i];
+        for(let j=0;j<i;j++) {
+          const q=positions[j], dx=p.x-q.x, dy=p.y-q.y;
+          const x=gapX-Math.abs(dx), y=gapY-Math.abs(dy);
+          if(x<=0||y<=0) continue;
+          if(x/gapX<y/gapY) {
+            const shift=(dx<0?-1:1)*x*.51; p.x+=shift;q.x-=shift;
+          } else {
+            const shift=(dy<0?-1:1)*y*.51; p.y+=shift;q.y-=shift;
+          }
+        }
+      }
+      for(const p of positions) {
+        p.x=clamp(p.x,cw*.54+4,w-cw*.54-4);
+        p.y=clamp(p.y,ch*.54+4,h-ch*.54-4);
+      }
     }
     background();
     let moving=false;
@@ -186,7 +207,8 @@ export function initOrbit(navigate, currentId) {
         ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(x,y);ctx.setLineDash([4,5]);
         ctx.strokeStyle=n.sub.color;ctx.stroke();ctx.setLineDash([]);
       }
-      const tilt=front||held?0:((x/w)-.5)*-35;
+      const tilt=front||held?0:((x/w)-.5)*-38;
+      n.card.style.setProperty("--shine", (50+36*Math.sin(yaw+scrollAngle+n.phase))+"%");
       n.card.style.transform="translate3d("+x+"px,"+y+"px,0) translate(-50%,-50%) perspective(760px) rotateY("+tilt+"deg) scale("+sc+")";
       n.card.style.opacity=front||held?1:.87+.11*p.depth;
       n.card.style.zIndex=held?300:front?250:Math.round(100+p.depth*70);
@@ -195,19 +217,13 @@ export function initOrbit(navigate, currentId) {
   }
 
   function launchNode(i) {
-    if(launch||i<0)return;
-    const go=()=>{
-      launch=0;
-      dialog.close();
-      navigate(nodes[i].sub.id);
-    };
-    if(low())return go();
-    nodes[i].card.classList.add("launch");
-    dialog.classList.add("leaving");
-    launch=setTimeout(go,295);
+    if (i<0)return;
+    choose(i);
+    pending=null;
+    navigate(nodes[i].sub.id,true);
   }
   stage.addEventListener("pointerdown",e=>{
-    if(drag||e.button!==0||launch)return;
+    if(drag||e.button!==0)return;
     const index=Number(e.target.closest(".orb-card")?.dataset.index??-1);
     drag={id:e.pointerId,index,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,moved:false};
     stage.setPointerCapture(e.pointerId);
@@ -221,8 +237,9 @@ export function initOrbit(navigate, currentId) {
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     drag.x=e.clientX;drag.y=e.clientY;
     if(drag.index<0) {
-      if(e.shiftKey)roll+=dx*.009;
-      else {yaw+=dx*.008;pitch+=dy*.008;velocity=low()?0:clamp(dx*.17,-2,2);}
+      pending=null;
+      if(e.shiftKey)roll=clamp(roll+dx*.009,-.52,.52);
+      else {yaw+=dx*.008;pitch=clamp(pitch+dy*.008,.66,1.51);velocity=low()?0:clamp(dx*.17,-2,2);}
     } else {
       const n=nodes[drag.index];
       n.card.classList.add("dragging");
@@ -247,12 +264,6 @@ export function initOrbit(navigate, currentId) {
   stage.addEventListener("pointerup",e=>release(e,false));
   for(const type of ["lostpointercapture","pointercancel"])stage.addEventListener(type,e=>release(e,true));
   window.addEventListener("blur",()=>release(null,true));
-  stage.addEventListener("wheel",e=>{
-    e.preventDefault();
-    spin(false);focus=null;
-    if(e.ctrlKey||e.metaKey)zoom=clamp(zoom-e.deltaY*.001,.72,1.25);
-    else {yaw+=clamp(e.deltaY,-100,100)*.004;select((Math.round(-wrap(yaw)/tau*nodes.length)+nodes.length)%nodes.length);}
-  },{passive:false});
   el("orb-auto").onclick=()=>{focus=null;spin(!auto);};
   el("orb-view").onclick=()=>{
     view=(view+1)%modes.length;pitch=modes[view];roll=0;
@@ -260,9 +271,8 @@ export function initOrbit(navigate, currentId) {
   };
   el("orb-mode").onclick=e=>{multi=!multi;e.currentTarget.setAttribute("aria-pressed",String(multi));wake();};
   el("orb-reset").onclick=reset;
-  el("orb-close").onclick=()=>dialog.close();
   el("orb-open").onclick=()=>launchNode(active);
-  dialog.addEventListener("keydown",e=>{
+  panel.addEventListener("keydown",e=>{
     e.stopPropagation();
     if(e.key==="ArrowRight"||e.key==="ArrowLeft") {
       e.preventDefault();
@@ -273,30 +283,47 @@ export function initOrbit(navigate, currentId) {
       launchNode(nodes.findIndex(n=>n.button===e.target||n.card===e.target));
     }
   });
-  dialog.addEventListener("close",()=>{
-    clearTimeout(launch);launch=0;
-    cancelAnimationFrame(raf);raf=0;
-    dialog.classList.remove("leaving");
-    document.dispatchEvent(new Event("lab:resume"));
-  });
-  new ResizeObserver(()=>{if(dialog.open)layout();}).observe(stage);
+  new ResizeObserver(layout).observe(stage);
   document.addEventListener("visibilitychange",()=>{
-    if(!dialog.open)return;
     if(document.hidden){cancelAnimationFrame(raf);raf=0;release(null,true);}
     else wake();
   });
   if (matchMedia("(pointer: coarse)").matches) {
-    el("orb-hint").textContent="Vuốt khoảng trống để xoay. Chạm vào thẻ để chọn phân hệ.";
+    el("orb-hint").textContent="Vuốt ngang để xoay · Cuộn xuống để vào Studio";
   }
-  for (const trigger of [el("open-orbit"), el("studio-orbit")]) {
-    trigger.hidden=false;
-    trigger.onclick=()=>{
-      dialog.showModal();
-      document.dispatchEvent(new Event("lab:pause"));
-      reset();
-      const i=nodes.findIndex(n=>n.sub.id===currentId());
-      if (i>=0) { yaw=-nodes[i].phase; select(i); }
-      layout();
-    };
-  }
+  const syncMotion=()=>{
+    if (low()) {
+      spin(false);velocity=0;
+      if(focus!==null){yaw=focus;focus=null;}
+    }
+    wake();
+  };
+  reduced.addEventListener("change",syncMotion);
+  document.addEventListener("lab:motion",syncMotion);
+  reset();layout();
+  let previousId;
+  return {
+    leave(next) {
+      // Cuộn tiếp sau khi chọn thẻ phải mở đúng phân hệ, không ép trang cuộn lần hai.
+      if(next==="studio" && pending) navigate(pending,false);
+      pending=null;
+    },
+    scrub(opacity,angle) {
+      if (!opacity) {
+        if (visible) { visible=false; release(null,true); cancelAnimationFrame(raf);raf=0; }
+        return;
+      }
+      if(!visible) {
+        visible=true;
+        const id=currentId();
+        if(id!==previousId) {
+          previousId=id;
+          const i=nodes.findIndex(n=>n.sub.id===id);
+          if(i>=0){yaw=-nodes[i].phase;focus=null;select(i);}
+        }
+        wake();
+      }
+      if(scrollAngle!==angle){scrollAngle=angle;wake();}
+    }
+  };
 }

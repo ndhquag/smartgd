@@ -6,9 +6,9 @@ import {
   SCHEMATICS
 } from "./data/project-data.js";
 import { Garden3DEngine } from "./scene/garden-engine.js";
-import { initOrbit } from "./orbit.js?v=studio2";
-import { attachStudio } from "./intro.js?v=studio2";
-import { initOverview } from "./overview.js?v=studio2";
+import { initOrbit } from "./orbit.js?v=flow1";
+import { attachStudio, initJourney } from "./intro.js?v=flow1";
+import { initOverview } from "./overview.js?v=flow1";
 
 const BOM_STORAGE_KEY = "kvtm_bom_overrides_v1";
 const ECO_STORAGE_KEY = "kvtm_eco_mode_v1";
@@ -947,6 +947,7 @@ function setEcoMode(enabled, { notify = false } = {}) {
   try { localStorage.setItem(ECO_STORAGE_KEY, state.ecoMode ? "1" : "0"); } catch { /* ignore */ }
   engine?.setEcoMode(state.ecoMode);
   fxCtl?.sync();
+  document.dispatchEvent(new Event("lab:motion"));
   if (notify) showToast(state.ecoMode ? "Đã bật chế độ Tiết kiệm (Eco)" : "Đã bật đồ họa đầy đủ");
 }
 
@@ -1440,11 +1441,12 @@ function boot() {
   fxCtl = initOverview();
   setEcoMode(state.ecoMode);
   init3DEngine();
-  initOrbit(id => {
+  const orbit = initOrbit((id,scrollStudio) => {
     closeDrawers();
     setExplode(0, 0);
-    selectSubsystem(id, { scrollStudio: true, isolate: true, flyTo: true });
+    selectSubsystem(id, { scrollStudio, isolate: true, flyTo: true });
   }, () => state.selectedSubsystemId);
+  initJourney(orbit);
 }
 
 boot();

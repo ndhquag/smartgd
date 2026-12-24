@@ -53,7 +53,6 @@ export function initOverview() {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     last = null;
-    if (document.querySelector("#garden-intro[open],#orbitalView[open]")) return;
     if (lowMotion() || !visible || document.hidden) {
       if (lowMotion() || elapsed > 0) {
         counters.forEach(({ el, target }) => { el.textContent = String(target); });
@@ -67,8 +66,6 @@ export function initOverview() {
   canvas.width = 1008;
   canvas.height = 792;
   ctx?.setTransform(1.5, 0, 0, 1.5, 0, 0);
-  document.addEventListener("lab:resume", sync);
-  document.addEventListener("lab:pause", sync);
   document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", sync);
   if ("IntersectionObserver" in window) {
@@ -89,6 +86,24 @@ export function initOverview() {
   }
   const schedule = initReadingProgress(lowMotion);
   initWorkflow(lowMotion);
+  // Phản quang chạy dọc mặt kính, chỉ tính khi có con trỏ và không chạm WebGL.
+  let shineFrame=0, pane=null, x=0, y=0;
+  document.addEventListener("pointermove",e=>{
+    if (lowMotion() || e.pointerType!=="mouse") return;
+    const target=e.target.closest(".context-card,.workflow-step,.arch-card,.sch-card,.member-card,.kpi-chip,.studio-pane,.orb-card");
+    if (target!==pane) {
+      pane?.style.removeProperty("--glint");
+      pane=target;
+    }
+    if(!pane)return;
+    x=e.clientX;y=e.clientY;
+    if(!shineFrame) shineFrame=requestAnimationFrame(()=>{
+      shineFrame=0;
+      if(!pane)return;
+      const box=pane.getBoundingClientRect();
+      pane.style.setProperty("--glint",(x-box.left)+"px "+(y-box.top)+"px");
+    });
+  },{passive:true});
   return { sync() { sync(); schedule(); } };
 }
 
@@ -139,7 +154,7 @@ function initReadingProgress(lowMotion) {
   }
   document.querySelector("main").after(rail);
   const links = Array.from(document.querySelectorAll(".main-nav a, .mobile-nav a[href^='#'], .section-rail a"));
-  const sections = Array.from(document.querySelectorAll("main > section[id]"));
+  const sections = Array.from(document.querySelectorAll("#start, .scene-anchor, main > section[id]"));
   const headings = Array.from(document.querySelectorAll(".section-mini-head h2"), el => {
     const words = el.textContent.trim().split(/\s+/).map(word => {
       const span = document.createElement("span");
@@ -150,13 +165,12 @@ function initReadingProgress(lowMotion) {
     return { el, words };
   });
   let raf = 0, active = "", cy = scrollY, last = 0;
-  const selector = ".context-card, .workflow-step, .arch-card, .sch-card, .member-card";
-  const inDialog = () => document.querySelector("#garden-intro[open],#orbitalView[open]");
+  const selector = ".context-card, .workflow-step, .arch-card, .sch-card, .member-card, .hero-copy, .garden-map, .kpi-chip, .section-head, .team-banner";
 
   function paint(now) {
     raf = 0;
     if (document.hidden) return;
-    const low = lowMotion() || !!inDialog();
+    const low = lowMotion();
     const height = innerHeight;
     const travel = Math.max(1, document.documentElement.scrollHeight - height);
     const dt = last ? Math.min(now-last, 50) : 16.67;
@@ -171,6 +185,8 @@ function initReadingProgress(lowMotion) {
       if (section.getBoundingClientRect().top > Math.max(100, height*.32)) break;
       id = section.id;
     }
+    const phase = document.getElementById("stage").dataset.phase;
+    if (phase && ["start","map","studio"].includes(id)) id=phase;
     if (y >= travel-1) id = sections.at(-1).id;
     const cards = [];
     // Đọc toàn bộ bố cục trước khi cập nhật style. Danh sách có thể đổi khi lọc.
@@ -179,7 +195,7 @@ function initReadingProgress(lowMotion) {
         const rect = card.getBoundingClientRect();
         if (rect.top > height*1.3 || rect.bottom < -height*.3) continue;
         const d = (2*(rect.top+lag)+rect.height-height)/(height+rect.height);
-        const k = ease(clamp((Math.abs(d)-.34)/.66));
+        const k = ease(clamp((Math.abs(d)-.28)/.72));
         cards.push([card, k ? (Math.sign(d)*k).toFixed(3) : ""]);
       }
     }
@@ -197,6 +213,9 @@ function initReadingProgress(lowMotion) {
     }));
     if (cy !== y) schedule();
     if (id === active) return;
+    const brand = document.querySelector(".brand");
+    if (id==="start") brand.setAttribute("aria-current","location");
+    else brand.removeAttribute("aria-current");
     active = id;
     for (const a of links) {
       const current = a.hash === "#" + id;
@@ -206,13 +225,12 @@ function initReadingProgress(lowMotion) {
     }
   }
   function schedule() {
-    if (!raf && !document.hidden && !inDialog()) raf = requestAnimationFrame(paint);
+    if (!raf && !document.hidden) raf = requestAnimationFrame(paint);
   }
+  document.addEventListener("lab:phase",schedule);
   addEventListener("scroll", schedule, { passive: true });
   addEventListener("resize", schedule);
   document.addEventListener("visibilitychange", schedule);
-  document.addEventListener("lab:resume", schedule);
-  document.addEventListener("lab:studio", () => paint(performance.now()));
   reduced.addEventListener("change", schedule);
   const observer = new ResizeObserver(schedule);
   sections.forEach(section => observer.observe(section));

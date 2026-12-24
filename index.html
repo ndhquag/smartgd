@@ -14,9 +14,9 @@
 
   <link rel="preload" as="image" href="./assets/garden-overview.webp">
   <link rel="stylesheet" href="./css/styles.css">
-  <link rel="stylesheet" href="./css/motion.css?v=studio2">
-  <link rel="modulepreload" href="./js/intro.js?v=studio2">
-  <link rel="modulepreload" href="./js/orbit.js?v=studio2">
+  <link rel="stylesheet" href="./css/motion.css?v=flow1">
+  <link rel="modulepreload" href="./js/intro.js?v=flow1">
+  <link rel="modulepreload" href="./js/orbit.js?v=flow1">
 
   <script type="importmap">
   {
@@ -28,43 +28,6 @@
   </script>
 </head>
 <body>
-  <dialog id="garden-intro" aria-label="Khu Vườn Thông Minh">
-    <canvas id="intro-sky" aria-hidden="true"></canvas>
-    <div class="intro-id" aria-hidden="true">
-      <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M16 3 28 10v13l-12 7-12-7V10Z M16 24V14C16 11 19 9 23 9Q23 15 16 15M16 18Q9 18 9 12Q16 12 16 18"/></svg>
-      3D LAB <span>THPT VINH XUÂN</span>
-    </div>
-    <button type="button" id="skip-intro" autofocus>Bỏ qua intro <svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M3 3v14l10-7zM15 3h2v14h-2z"/></svg></button>
-    <div class="intro-time" aria-hidden="true"></div>
-  </dialog>
-  <script>
-    // Cho phép bỏ qua ngay cả khi mô-đun 3D đang tải.
-    (() => {
-      const dialog = document.getElementById("garden-intro");
-      const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
-      if (back || location.hash) return;
-      dialog.dataset.enterStudio = "true";
-      if (!dialog.showModal || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      try { if (localStorage.getItem("kvtm_eco_mode_v1") === "1") return; } catch {}
-      dialog.showModal();
-      const timeout = setTimeout(() => dialog.close(), 9000);
-      const skip = () => {
-        dialog.close();
-        document.getElementById("studio")?.scrollIntoView({behavior:"instant"});
-      };
-      document.getElementById("skip-intro").addEventListener("click", skip, {once:true});
-      dialog.addEventListener("close", () => {
-        clearTimeout(timeout);
-        document.getElementById("skip-intro").removeEventListener("click", skip);
-      }, {once:true});
-      dialog.addEventListener("ready", () => {
-        clearTimeout(timeout);
-        document.getElementById("skip-intro").removeEventListener("click", skip);
-      }, {once:true});
-    })();
-  </script>
-  <script type="module" src="./js/intro.js?v=studio2"></script>
-
   <!-- Nền Aurora + Lưới + Hạt phát sáng -->
   <div class="bg-aurora" aria-hidden="true">
     <span class="blob b1"></span>
@@ -74,12 +37,12 @@
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-vignette" aria-hidden="true"></div>
 
-  <a class="skip-link" href="#studio">Bỏ qua đến Studio 3D</a>
+  <a class="skip-link" href="#studio">Đến vùng tương tác Studio 3D</a>
 
   <!-- Header kính nổi -->
   <header class="topbar" id="topbar">
     <div class="topbar-inner">
-      <a href="#overview" class="brand" aria-label="Khu Vườn Thông Minh 3D Lab - Về đầu trang">
+      <a href="#start" class="brand" aria-label="Khu Vườn Thông Minh 3D Lab - Về đầu trang">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" fill="none">
             <path d="M16 3L27.5 9.6V22.4L16 29L4.5 22.4V9.6L16 3Z" stroke="url(#bmGrad)" stroke-width="1.9" fill="rgba(52,211,153,0.12)"/>
@@ -99,8 +62,9 @@
       </a>
 
       <nav class="main-nav" aria-label="Điều hướng chính">
-        <a href="#overview" data-nav="overview">Tổng quan</a>
+        <a href="#map" data-nav="map">Bản đồ 3D</a>
         <a href="#studio" data-nav="studio">Studio 3D</a>
+        <a href="#overview" data-nav="overview">Tổng quan</a>
         <a href="#architecture" data-nav="architecture">Kiến trúc</a>
         <a href="#schematics" data-nav="schematics">Sơ đồ &amp; PCB</a>
         <a href="#bom" data-nav="bom">Dự toán BOM</a>
@@ -133,8 +97,10 @@
     </div>
 
     <div class="mobile-nav" id="mobile-nav" hidden>
-      <a href="#overview">Tổng quan</a>
+      <a href="#start">Mở đầu</a>
+      <a href="#map">Bản đồ 7 phân hệ</a>
       <a href="#studio">Studio 3D</a>
+      <a href="#overview">Tổng quan</a>
       <a href="#architecture">Kiến trúc 7 phân hệ</a>
       <a href="#schematics">Sơ đồ &amp; PCB 7×9</a>
       <a href="#bom">Dự toán BOM</a>
@@ -145,137 +111,53 @@
   </header>
 
   <main id="main-content">
-    <!-- ==================== 1. HERO & BỐI CẢNH ==================== -->
-    <section id="overview" class="section hero-section">
-      <div class="container">
-        <div class="hero-grid">
-          <div class="hero-copy">
-            <div class="hero-kicker">Phòng thí nghiệm 3D <span>IoT + AI</span></div>
-            <h1 class="hero-title" id="hero-title">Khu vườn <span class="text-gradient">thông minh</span></h1>
-            <p class="hero-subtitle" id="hero-subtitle">Tách từng lớp mô hình để xem khu vườn đo dinh dưỡng đất, tự che mưa và phát hiện sâu bệnh bằng camera AI.</p>
-            <div class="hero-actions">
-              <a href="#studio" class="btn btn-primary btn-lg">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 2 3 7v10l9 5 9-5V7l-9-5ZM3 7l9 5 9-5M12 22V12"/>
-                </svg>
-                Mở Studio 3D
-              </a>
-              <a id="hero-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" class="btn btn-glass btn-lg">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-                </svg>
-                Dữ liệu trực tiếp
-              </a>
-            </div>
-            <div class="tour-links">
-              <button id="open-orbit" aria-haspopup="dialog" aria-controls="orbitalView" type="button" hidden>
-                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
-                Bản đồ 7 phân hệ
-              </button>
-              <button type="button" id="replay-intro" hidden>
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
-                Xem lại intro
-              </button>
-            </div>
-            <div id="hero-badge"><span>THPT Vinh Xuân • Nhóm 2 – Lớp 12B6 • 2026 – 2027</span></div>
+    <div id="start" class="journey">
+      <span class="scene-anchor" id="map" tabindex="-1" aria-label="Bản đồ phân hệ"></span>
+      <span class="scene-anchor" id="studio" tabindex="-1" aria-label="Studio 3D"></span>
+      <div class="stage" id="stage">
+        <div class="cosmos" aria-hidden="true"></div>
+        <section id="garden-intro" aria-labelledby="intro-title">
+          <canvas id="intro-sky" aria-hidden="true"></canvas>
+          <div class="intro-copy">
+            <div class="intro-id"><span></span>THPT VINH XUÂN <i></i> NHÓM 2</div>
+            <h1 id="intro-title">Khu Vườn<br><em>Thông Minh</em></h1>
+            <p>Phòng thí nghiệm 3D <b>·</b> IoT &amp; AI</p>
           </div>
-
-          <!-- Cùng hệ tọa độ cho ảnh kết xuất, đường dẫn và các điểm chọn. -->
-          <div id="hero-quick-jumps" class="garden-map" role="group" aria-label="Chọn bộ phận để mở trong Studio 3D">
-            <canvas id="fx-canvas" aria-hidden="true"></canvas>
-            <svg class="garden-frame" viewBox="0 0 672 528" aria-hidden="true">
-              <defs>
-                <radialGradient id="base-light">
-                  <stop stop-color="#061c15" stop-opacity=".9"/>
-                  <stop offset=".78" stop-color="#147c58" stop-opacity=".2"/>
-                  <stop offset="1" stop-color="#49dba1" stop-opacity=".06"/>
-                </radialGradient>
-              </defs>
-              <g stroke="#62e6b3" fill="none" stroke-width="1">
-                <ellipse cx="336" cy="319" rx="310" ry="131" opacity=".25" stroke-dasharray="2 5"/>
-                <ellipse cx="336" cy="319" rx="286" ry="118" opacity=".75" fill="url(#base-light)"/>
-                <ellipse cx="336" cy="319" rx="264" ry="106" opacity=".32"/>
-                <ellipse cx="336" cy="319" rx="242" ry="95" opacity=".2" stroke-dasharray="2 7"/>
-              </g>
-            </svg>
-            <img class="garden-image" width="1680" height="1320" src="./assets/garden-overview.webp" fetchpriority="high" alt="Mô hình vườn với mái che đang nâng, luống cây, đầu đo NPK và khoang điện hai tầng." draggable="false">
-            <svg class="garden-lines" viewBox="0 0 672 528" fill="none" aria-hidden="true">
-              <g class="roof-key"><path d="M194 72H260L346 154"/><circle cx="346" cy="154" r="5"/></g>
-              <g class="probe-key"><path d="M568 138H472L374 233"/><circle cx="374" cy="233" r="5"/></g>
-              <g class="control-key"><path d="M93 396H130L185 298"/><circle cx="185" cy="298" r="5"/></g>
-              <g class="voice-key"><path d="M564 468H522L480 389"/><circle cx="480" cy="389" r="5"/></g>
-            </svg>
-            <button class="garden-key roof-key" data-jump-subsystem="auto-roof" type="button" title="Mở phân hệ mái che NEMA14 trong Studio 3D">Mái che</button>
-            <button class="garden-key probe-key" data-jump-subsystem="npk-ec-probe" type="button" title="Mở buồng quang phổ NPK 7×9 trong Studio 3D">Đầu đo NPK</button>
-            <button class="garden-key control-key" data-jump-subsystem="main-controller" type="button" title="Mở tủ điều khiển chính trong Studio 3D">Tủ ESP32</button>
-            <button class="garden-key voice-key" data-jump-subsystem="ai-voice" type="button" title="Mở trợ lý giọng nói trong Studio 3D">Hey Coconut</button>
-            <button type="button" class="explode-link" data-jump-explode="0.85">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
-              Tách lớp mô hình
-            </button>
-          </div>
-        </div>
-        <nav class="hero-kpis" aria-label="Số liệu và lối tắt của dự án">
-          <a href="#architecture" class="kpi-chip">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 11v6m-10 5v-5h20v5M16 17v5"/><rect x="11" y="3" width="10" height="8" rx="2"/><rect x="2" y="22" width="8" height="7" rx="1.5"/><rect x="12" y="22" width="8" height="7" rx="1.5"/><rect x="22" y="22" width="8" height="7" rx="1.5"/></svg>
-            <span class="kpi-val" id="kpi-subsystems">7</span><span class="kpi-lbl">Phân hệ</span>
-          </a>
-          <a href="#studio" class="kpi-chip">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="3"/><path d="M11 2v4m5-4v4m5-4v4M11 26v4m5-4v4m5-4v4M2 11h4m-4 5h4m-4 5h4m20-10h4m-4 5h4m-4 5h4M12 12h8v8h-8z"/></svg>
-            <span class="kpi-val" id="kpi-parts">34</span><span class="kpi-lbl">Linh kiện 3D</span>
-          </a>
-          <a href="#studio" class="kpi-chip" id="cutaway-link">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m2 9 14-7 14 7-14 7zM2 16l14 7 14-7M2 23l14 7 14-7"/></svg>
-            <span class="kpi-val" id="kpi-planes">4</span><span class="kpi-lbl">Hướng cắt</span>
-          </a>
-          <a href="#bom" class="kpi-chip">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="8" rx="12" ry="5"/><path d="M4 8v16c0 6.6 24 6.6 24 0V8M4 16c0 6.6 24 6.6 24 0"/></svg>
-            <span class="kpi-val" id="kpi-total-bom">—</span><span class="kpi-lbl">Dự toán linh kiện</span>
-          </a>
-        </nav>
-
-        <!-- Bối cảnh & Mục tiêu -->
-        <div class="context-block">
-          <div class="section-mini-head">
-            <span class="eyebrow">Mục tiêu nghiên cứu</span>
-            <h2>Bốn trụ cột của khu vườn</h2>
-          </div>
-          <div class="context-grid" id="context-cards"></div>
-        </div>
-
-        <!-- Quy trình nghiên cứu -->
-        <div class="workflow-block">
-          <div class="section-mini-head">
-            <span class="eyebrow">Quy trình vận hành</span>
-            <h2>Từ tín hiệu cảm biến đến hành động</h2>
-          </div>
-          <div class="flow-nav" hidden>
-            <button type="button" aria-controls="workflow-steps" id="flow-prev">Bước trước</button>
-            <span id="flow-count" role="status"></span>
-            <button type="button" aria-controls="workflow-steps" id="flow-next">Bước tiếp</button>
-          </div>
-          <ol class="workflow-steps" id="workflow-steps"></ol>
-        </div>
+          <div class="scroll-cue" aria-hidden="true"><span></span>Cuộn để khám phá</div>
+        </section>
+  <section id="orbitalView" inert aria-labelledby="orb-title">
+    <header class="orb-bar">
+      <h2 id="orb-title">Bản đồ phân hệ</h2>
+      <div class="orb-controls">
+        <button type="button" id="orb-auto" aria-pressed="false">Tự xoay</button>
+        <button type="button" id="orb-mode" aria-pressed="false">Đa tầng</button>
+        <button type="button" id="orb-view">Góc nghiêng</button>
+        <button type="button" id="orb-reset">Đặt lại</button>
       </div>
-    </section>
+    </header>
+    <div id="orb-stage">
+      <canvas id="orb-sky" aria-hidden="true"></canvas>
+    </div>
+    <div class="orb-hud">
+      <p id="orb-hint">Kéo để xoay quỹ đạo · Chọn một phân hệ hoặc cuộn đến Studio</p>
+      <div id="orb-dock" role="group" aria-label="Chọn phân hệ"></div>
+      <div class="orb-selection">
+        <strong id="orb-name"></strong>
+        <button type="button" class="btn btn-primary" id="orb-open">Xem trong Studio ↗</button>
+      </div>
+    </div>
+  </section>
 
     <!-- ==================== 2. STUDIO 3D SIÊU CHI TIẾT ==================== -->
-    <section id="studio" tabindex="-1" class="section studio-section" aria-label="Studio 3D">
+    <section id="studio-view" inert class="section studio-section" aria-label="Studio 3D">
       <div class="studio-header">
         <div class="studio-title-group">
           <span class="eyebrow">Mô hình tương tác</span>
           <h2>Studio 3D</h2>
         </div>
 
-        <div class="studio-tour" aria-label="Khám phá Studio" role="group">
-          <button type="button" id="studio-orbit" aria-haspopup="dialog" aria-controls="orbitalView" hidden>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
-            Bản đồ<span> 7 phân hệ</span>
-          </button>
-          <button type="button" id="studio-replay" aria-label="Xem lại intro" title="Xem lại intro" hidden>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
-            <span>Xem lại intro</span>
-          </button>
+        <div class="studio-tour">
+          <a href="#map" id="studio-orbit"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Bản đồ<span>7 phân hệ</span></a>
         </div>
         <div class="studio-toolbar">
           <button type="button" class="btn btn-glass btn-sm drawer-toggle" id="btn-toggle-tree" aria-controls="studio-left" aria-expanded="false">
@@ -354,7 +236,7 @@
                   <span id="fs-label">Phóng to</span>
                 </button>
               </div>
-              <span class="vp-hint">Giữ chuột trái xoay • Chuột phải trượt • Cuộn zoom</span>
+              <span class="vp-hint">Kéo để xoay · Alt + cuộn để zoom</span>
               <div class="vp-telemetry" id="vp-telemetry" aria-label="Thông số hiệu năng WebGL">
                 <span class="tel-item"><strong id="tel-fps">—</strong> FPS</span>
                 <span class="tel-sep">•</span>
@@ -605,6 +487,112 @@
     </section>
 
     <!-- ==================== 3. KIẾN TRÚC 7 PHÂN HỆ ==================== -->
+      </div>
+    </div>
+    <!-- ==================== 1. HERO & BỐI CẢNH ==================== -->
+    <section id="overview" class="section hero-section">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="hero-kicker">Phòng thí nghiệm 3D <span>IoT + AI</span></div>
+            <h2 class="hero-title" id="hero-title">Khu vườn <span class="text-gradient">thông minh</span></h2>
+            <p class="hero-subtitle" id="hero-subtitle">Tách từng lớp mô hình để xem khu vườn đo dinh dưỡng đất, tự che mưa và phát hiện sâu bệnh bằng camera AI.</p>
+            <div class="hero-actions">
+              <a href="#studio" class="btn btn-primary btn-lg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2 3 7v10l9 5 9-5V7l-9-5ZM3 7l9 5 9-5M12 22V12"/>
+                </svg>
+                Mở Studio 3D
+              </a>
+              <a id="hero-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" class="btn btn-glass btn-lg">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+                Dữ liệu trực tiếp
+              </a>
+            </div>
+            <div id="hero-badge"><span>THPT Vinh Xuân • Nhóm 2 – Lớp 12B6 • 2026 – 2027</span></div>
+          </div>
+
+          <!-- Cùng hệ tọa độ cho ảnh kết xuất, đường dẫn và các điểm chọn. -->
+          <div id="hero-quick-jumps" class="garden-map" role="group" aria-label="Chọn bộ phận để mở trong Studio 3D">
+            <canvas id="fx-canvas" aria-hidden="true"></canvas>
+            <svg class="garden-frame" viewBox="0 0 672 528" aria-hidden="true">
+              <defs>
+                <radialGradient id="base-light">
+                  <stop stop-color="#061c15" stop-opacity=".9"/>
+                  <stop offset=".78" stop-color="#147c58" stop-opacity=".2"/>
+                  <stop offset="1" stop-color="#49dba1" stop-opacity=".06"/>
+                </radialGradient>
+              </defs>
+              <g stroke="#62e6b3" fill="none" stroke-width="1">
+                <ellipse cx="336" cy="319" rx="310" ry="131" opacity=".25" stroke-dasharray="2 5"/>
+                <ellipse cx="336" cy="319" rx="286" ry="118" opacity=".75" fill="url(#base-light)"/>
+                <ellipse cx="336" cy="319" rx="264" ry="106" opacity=".32"/>
+                <ellipse cx="336" cy="319" rx="242" ry="95" opacity=".2" stroke-dasharray="2 7"/>
+              </g>
+            </svg>
+            <img class="garden-image" width="1680" height="1320" src="./assets/garden-overview.webp" fetchpriority="high" alt="Mô hình vườn với mái che đang nâng, luống cây, đầu đo NPK và khoang điện hai tầng." draggable="false">
+            <svg class="garden-lines" viewBox="0 0 672 528" fill="none" aria-hidden="true">
+              <g class="roof-key"><path d="M194 72H260L346 154"/><circle cx="346" cy="154" r="5"/></g>
+              <g class="probe-key"><path d="M568 138H472L374 233"/><circle cx="374" cy="233" r="5"/></g>
+              <g class="control-key"><path d="M93 396H130L185 298"/><circle cx="185" cy="298" r="5"/></g>
+              <g class="voice-key"><path d="M564 468H522L480 389"/><circle cx="480" cy="389" r="5"/></g>
+            </svg>
+            <button class="garden-key roof-key" data-jump-subsystem="auto-roof" type="button" title="Mở phân hệ mái che NEMA14 trong Studio 3D">Mái che</button>
+            <button class="garden-key probe-key" data-jump-subsystem="npk-ec-probe" type="button" title="Mở buồng quang phổ NPK 7×9 trong Studio 3D">Đầu đo NPK</button>
+            <button class="garden-key control-key" data-jump-subsystem="main-controller" type="button" title="Mở tủ điều khiển chính trong Studio 3D">Tủ ESP32</button>
+            <button class="garden-key voice-key" data-jump-subsystem="ai-voice" type="button" title="Mở trợ lý giọng nói trong Studio 3D">Hey Coconut</button>
+            <button type="button" class="explode-link" data-jump-explode="0.85">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+              Tách lớp mô hình
+            </button>
+          </div>
+        </div>
+        <nav class="hero-kpis" aria-label="Số liệu và lối tắt của dự án">
+          <a href="#architecture" class="kpi-chip">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 11v6m-10 5v-5h20v5M16 17v5"/><rect x="11" y="3" width="10" height="8" rx="2"/><rect x="2" y="22" width="8" height="7" rx="1.5"/><rect x="12" y="22" width="8" height="7" rx="1.5"/><rect x="22" y="22" width="8" height="7" rx="1.5"/></svg>
+            <span class="kpi-val" id="kpi-subsystems">7</span><span class="kpi-lbl">Phân hệ</span>
+          </a>
+          <a href="#studio" class="kpi-chip">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="3"/><path d="M11 2v4m5-4v4m5-4v4M11 26v4m5-4v4m5-4v4M2 11h4m-4 5h4m-4 5h4m20-10h4m-4 5h4m-4 5h4M12 12h8v8h-8z"/></svg>
+            <span class="kpi-val" id="kpi-parts">34</span><span class="kpi-lbl">Linh kiện 3D</span>
+          </a>
+          <a href="#studio" class="kpi-chip" id="cutaway-link">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m2 9 14-7 14 7-14 7zM2 16l14 7 14-7M2 23l14 7 14-7"/></svg>
+            <span class="kpi-val" id="kpi-planes">4</span><span class="kpi-lbl">Hướng cắt</span>
+          </a>
+          <a href="#bom" class="kpi-chip">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="8" rx="12" ry="5"/><path d="M4 8v16c0 6.6 24 6.6 24 0V8M4 16c0 6.6 24 6.6 24 0"/></svg>
+            <span class="kpi-val" id="kpi-total-bom">—</span><span class="kpi-lbl">Dự toán linh kiện</span>
+          </a>
+        </nav>
+
+        <!-- Bối cảnh & Mục tiêu -->
+        <div class="context-block">
+          <div class="section-mini-head">
+            <span class="eyebrow">Mục tiêu nghiên cứu</span>
+            <h2>Bốn trụ cột của khu vườn</h2>
+          </div>
+          <div class="context-grid" id="context-cards"></div>
+        </div>
+
+        <!-- Quy trình nghiên cứu -->
+        <div class="workflow-block">
+          <div class="section-mini-head">
+            <span class="eyebrow">Quy trình vận hành</span>
+            <h2>Từ tín hiệu cảm biến đến hành động</h2>
+          </div>
+          <div class="flow-nav" hidden>
+            <button type="button" aria-controls="workflow-steps" id="flow-prev">Bước trước</button>
+            <span id="flow-count" role="status"></span>
+            <button type="button" aria-controls="workflow-steps" id="flow-next">Bước tiếp</button>
+          </div>
+          <ol class="workflow-steps" id="workflow-steps"></ol>
+        </div>
+      </div>
+    </section>
+
     <section id="architecture" class="section">
       <div class="container">
         <div class="section-head">
@@ -731,7 +719,7 @@
               <span>Mở Live Dashboard</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
             </a>
-            <a class="mini-text-btn" href="#overview">Về đầu trang</a>
+            <a class="mini-text-btn" href="#start">Về đầu trang</a>
           </div>
         </div>
 
@@ -815,35 +803,9 @@
     </div>
   </div>
 
-  <dialog id="orbitalView" aria-labelledby="orb-title">
-    <header class="orb-bar">
-      <h2 id="orb-title">Bản đồ phân hệ</h2>
-      <button type="button" id="orb-close" aria-label="Đóng bản đồ" autofocus>Đóng <span aria-hidden="true">×</span></button>
-      <div class="orb-controls">
-        <button type="button" id="orb-auto" aria-pressed="false">Tự xoay</button>
-        <button type="button" id="orb-mode" aria-pressed="false">Đa tầng</button>
-        <button type="button" id="orb-view">Góc nghiêng</button>
-        <button type="button" id="orb-reset">Đặt lại</button>
-      </div>
-    </header>
-    <div id="orb-stage">
-      <canvas id="orb-sky" aria-hidden="true"></canvas>
-      <div class="orb-core" aria-hidden="true"></div>
-    </div>
-    <div class="orb-hud">
-      <p id="orb-hint">Kéo khoảng trống để xoay, giữ Shift để nghiêng. Kéo thẻ rồi thả để trả về quỹ đạo.</p>
-      <div id="orb-dock" role="group" aria-label="Chọn phân hệ"></div>
-      <div class="orb-selection">
-        <strong id="orb-name"></strong>
-        <button type="button" class="btn btn-primary" id="orb-open">Mở trong Studio</button>
-      </div>
-    </div>
-    <div class="orb-veil" aria-hidden="true"></div>
-  </dialog>
-
   <!-- Toast notifications -->
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/main.js?v=studio2"></script>
+  <script type="module" src="./js/main.js?v=flow1"></script>
 </body>
 </html>
