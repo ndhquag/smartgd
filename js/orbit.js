@@ -15,7 +15,7 @@ const tau=2*Math.PI;
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-export function initOrbit(navigate) {
+export function initOrbit(navigate, currentId) {
   const el=id=>document.getElementById(id);
   const dialog=el("orbitalView"), stage=el("orb-stage"), sky=el("orb-sky"), dock=el("orb-dock");
   const ctx=sky.getContext("2d");
@@ -288,11 +288,15 @@ export function initOrbit(navigate) {
   if (matchMedia("(pointer: coarse)").matches) {
     el("orb-hint").textContent="Vuốt khoảng trống để xoay. Chạm vào thẻ để chọn phân hệ.";
   }
-  const trigger=el("open-orbit");
-  trigger.hidden=false;
-  trigger.onclick=()=>{
-    dialog.showModal();
-    document.dispatchEvent(new Event("lab:pause"));
-    reset();layout();
-  };
+  for (const trigger of [el("open-orbit"), el("studio-orbit")]) {
+    trigger.hidden=false;
+    trigger.onclick=()=>{
+      dialog.showModal();
+      document.dispatchEvent(new Event("lab:pause"));
+      reset();
+      const i=nodes.findIndex(n=>n.sub.id===currentId());
+      if (i>=0) { yaw=-nodes[i].phase; select(i); }
+      layout();
+    };
+  }
 }

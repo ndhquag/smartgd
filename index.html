@@ -14,9 +14,9 @@
 
   <link rel="preload" as="image" href="./assets/garden-overview.webp">
   <link rel="stylesheet" href="./css/styles.css">
-  <link rel="stylesheet" href="./css/motion.css">
-  <link rel="modulepreload" href="./js/intro.js">
-  <link rel="modulepreload" href="./js/orbit.js">
+  <link rel="stylesheet" href="./css/motion.css?v=studio2">
+  <link rel="modulepreload" href="./js/intro.js?v=studio2">
+  <link rel="modulepreload" href="./js/orbit.js?v=studio2">
 
   <script type="importmap">
   {
@@ -29,7 +29,6 @@
 </head>
 <body>
   <dialog id="garden-intro" aria-label="Khu Vườn Thông Minh">
-    <div class="intro-scene" aria-hidden="true"></div>
     <canvas id="intro-sky" aria-hidden="true"></canvas>
     <div class="intro-id" aria-hidden="true">
       <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M16 3 28 10v13l-12 7-12-7V10Z M16 24V14C16 11 19 9 23 9Q23 15 16 15M16 18Q9 18 9 12Q16 12 16 18"/></svg>
@@ -43,20 +42,28 @@
     (() => {
       const dialog = document.getElementById("garden-intro");
       const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
-      if (back || location.hash || !dialog.showModal || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (back || location.hash) return;
+      dialog.dataset.enterStudio = "true";
+      if (!dialog.showModal || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       try { if (localStorage.getItem("kvtm_eco_mode_v1") === "1") return; } catch {}
       dialog.showModal();
       const timeout = setTimeout(() => dialog.close(), 9000);
-      const skip = () => dialog.close();
+      const skip = () => {
+        dialog.close();
+        document.getElementById("studio")?.scrollIntoView({behavior:"instant"});
+      };
       document.getElementById("skip-intro").addEventListener("click", skip, {once:true});
       dialog.addEventListener("close", () => {
         clearTimeout(timeout);
         document.getElementById("skip-intro").removeEventListener("click", skip);
       }, {once:true});
-      dialog.addEventListener("ready", () => clearTimeout(timeout), {once:true});
+      dialog.addEventListener("ready", () => {
+        clearTimeout(timeout);
+        document.getElementById("skip-intro").removeEventListener("click", skip);
+      }, {once:true});
     })();
   </script>
-  <script type="module" src="./js/intro.js"></script>
+  <script type="module" src="./js/intro.js?v=studio2"></script>
 
   <!-- Nền Aurora + Lưới + Hạt phát sáng -->
   <div class="bg-aurora" aria-hidden="true">
@@ -260,6 +267,16 @@
           <h2>Studio 3D</h2>
         </div>
 
+        <div class="studio-tour" aria-label="Khám phá Studio" role="group">
+          <button type="button" id="studio-orbit" aria-haspopup="dialog" aria-controls="orbitalView" hidden>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
+            Bản đồ<span> 7 phân hệ</span>
+          </button>
+          <button type="button" id="studio-replay" aria-label="Xem lại intro" title="Xem lại intro" hidden>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
+            <span>Xem lại intro</span>
+          </button>
+        </div>
         <div class="studio-toolbar">
           <button type="button" class="btn btn-glass btn-sm drawer-toggle" id="btn-toggle-tree" aria-controls="studio-left" aria-expanded="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -378,7 +395,7 @@
             </div>
 
             <!-- Control Dock phía dưới -->
-            <div class="control-dock glass" id="control-dock">
+            <div class="control-dock glass is-collapsed" id="control-dock">
               <div class="dock-header">
                 <div class="dock-tabs" role="tablist" aria-label="Bảng điều khiển Studio 3D">
                   <button type="button" role="tab" class="dock-tab is-active" id="tab-explode" aria-selected="true" aria-controls="panel-explode" data-dock-tab="explode">
@@ -392,7 +409,7 @@
                   </button>
                 </div>
 
-                <button type="button" class="icon-btn icon-btn-sm dock-collapse-btn" id="btn-toggle-dock" aria-expanded="true" aria-label="Thu gọn hoặc mở bảng điều khiển">
+                <button type="button" class="icon-btn icon-btn-sm dock-collapse-btn" id="btn-toggle-dock" aria-expanded="false" aria-label="Thu gọn hoặc mở bảng điều khiển">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="m6 9 6 6 6-6"/>
                   </svg>
@@ -827,6 +844,6 @@
   <!-- Toast notifications -->
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/main.js?v=intro1"></script>
+  <script type="module" src="./js/main.js?v=studio2"></script>
 </body>
 </html>

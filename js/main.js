@@ -6,9 +6,9 @@ import {
   SCHEMATICS
 } from "./data/project-data.js";
 import { Garden3DEngine } from "./scene/garden-engine.js";
-import { initOrbit } from "./orbit.js";
-import { attachStudio } from "./intro.js";
-import { initOverview } from "./overview.js?v=intro1";
+import { initOrbit } from "./orbit.js?v=studio2";
+import { attachStudio } from "./intro.js?v=studio2";
+import { initOverview } from "./overview.js?v=studio2";
 
 const BOM_STORAGE_KEY = "kvtm_bom_overrides_v1";
 const ECO_STORAGE_KEY = "kvtm_eco_mode_v1";
@@ -444,7 +444,7 @@ function updateBreadcrumb() {
     txt.textContent = `Phân hệ: ${s.name}`;
   } else {
     dot.style.background = "#34d399";
-    txt.textContent = `Toàn bộ hệ thống (${SUBSYSTEMS.length} phân hệ • ${COMPONENTS.length} linh kiện)`;
+    txt.innerHTML = `<span>Toàn bộ hệ thống (</span>${SUBSYSTEMS.length} phân hệ<span> • ${COMPONENTS.length} linh kiện)</span>`;
   }
 }
 
@@ -910,6 +910,7 @@ function switchDockTab(tabName) {
     }
   });
   document.getElementById("control-dock")?.classList.remove("is-collapsed");
+  document.getElementById("btn-toggle-dock")?.setAttribute("aria-expanded", "true");
 }
 
 function closeDrawers() {
@@ -1440,9 +1441,10 @@ function boot() {
   setEcoMode(state.ecoMode);
   init3DEngine();
   initOrbit(id => {
+    closeDrawers();
     setExplode(0, 0);
     selectSubsystem(id, { scrollStudio: true, isolate: true, flyTo: true });
-  });
+  }, () => state.selectedSubsystemId);
 }
 
 boot();

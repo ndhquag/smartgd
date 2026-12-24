@@ -155,8 +155,8 @@ function initReadingProgress(lowMotion) {
 
   function paint(now) {
     raf = 0;
-    if (document.hidden || inDialog()) return;
-    const low = lowMotion();
+    if (document.hidden) return;
+    const low = lowMotion() || !!inDialog();
     const height = innerHeight;
     const travel = Math.max(1, document.documentElement.scrollHeight - height);
     const dt = last ? Math.min(now-last, 50) : 16.67;
@@ -212,6 +212,7 @@ function initReadingProgress(lowMotion) {
   addEventListener("resize", schedule);
   document.addEventListener("visibilitychange", schedule);
   document.addEventListener("lab:resume", schedule);
+  document.addEventListener("lab:studio", () => paint(performance.now()));
   reduced.addEventListener("change", schedule);
   const observer = new ResizeObserver(schedule);
   sections.forEach(section => observer.observe(section));
