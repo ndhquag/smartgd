@@ -6,6 +6,7 @@ import {
   SCHEMATICS
 } from "./data/project-data.js";
 import { Garden3DEngine } from "./scene/garden-engine.js";
+import { initOverview } from "./overview.js";
 
 const BOM_STORAGE_KEY = "kvtm_bom_overrides_v1";
 const ECO_STORAGE_KEY = "kvtm_eco_mode_v1";
@@ -116,11 +117,6 @@ function renderMetaAndHero() {
 
   const badge = document.querySelector("#hero-badge span:last-child");
   if (badge) badge.textContent = `${school} • ${group} • ${year}`;
-  if (PROJECT_META.subtitle) {
-    const sub = document.getElementById("hero-subtitle");
-    if (sub) sub.textContent = PROJECT_META.subtitle;
-  }
-
   for (const id of ["header-live-cta", "hero-live-cta", "footer-live-cta"]) {
     const a = document.getElementById(id);
     if (a) a.href = liveUrl;
@@ -128,11 +124,7 @@ function renderMetaAndHero() {
   const mobileLive = document.querySelector(".mobile-live-link");
   if (mobileLive) mobileLive.href = liveUrl;
 
-  const localNote = document.getElementById("local-dashboard-note");
-  if (localNote && PROJECT_META.localDashboardPath) {
-    localNote.innerHTML = `Giao diện local: <code>${esc(PROJECT_META.localDashboardPath)}</code>`;
-  }
-
+  document.getElementById("kpi-planes").textContent = String(AXES.length);
   const kpiSub = document.getElementById("kpi-subsystems");
   const kpiParts = document.getElementById("kpi-parts");
   if (kpiSub) kpiSub.textContent = String(SUBSYSTEMS.length);
@@ -272,6 +264,20 @@ function renderTree() {
 }
 
 /* ==================== RIGHT INSPECTOR ==================== */
+// Tách cấu hình trên mô hình khỏi tài liệu cơ khí tham khảo, giữ nguyên PROJECT_DATA.
+const modelNotes = new Map([
+  ["auto-roof", "Mái bạt PE lật 180° về phía nắp gỗ khi mở. Bạn có thể thử đóng và mở mái trong mục Mô phỏng hoạt động."],
+  ["structure-soil", "Vỏ nhựa trắng hình chữ C có khoảng hở xuyên suốt giữa khay trồng và khay đáy. Hốc thoát nước có bốn chốt."]
+]);
+
+function subsystemDescription(sub) {
+  const note = modelNotes.get(sub.id);
+  const summary = esc(sub.summary || "—");
+  if (!note) return `<p>${summary}</p>`;
+  return `<p><strong>Mô hình 3D hiện tại.</strong> ${esc(note)}</p>
+    <details class="reference-spec"><summary>Mô tả thiết kế tham khảo</summary><p>${summary}</p></details>`;
+}
+
 function renderInspector() {
   const wrap = document.getElementById("inspector-content");
   const head = document.getElementById("inspector-heading");
@@ -292,6 +298,7 @@ function renderInspector() {
       </div>
       <div>
         <h3 class="insp-title">${esc(comp.name)}</h3>
+        ${comp.id === "roof-canopy" ? '<div class="insp-model">Mô hình 3D dùng mái bạt PE lật 180°. Cấu hình bên dưới thuộc thiết kế tham khảo.</div>' : ""}
         <div class="insp-model">Mã / Cấu hình: <strong>${esc(comp.modelSpec || "—")}</strong></div>
       </div>
 
@@ -377,7 +384,7 @@ function renderInspector() {
       <h3 class="insp-title">${esc(sub.name)}</h3>
       <div class="insp-card">
         <h4>Mô tả &amp; Nhiệm vụ</h4>
-        <p>${esc(sub.summary)}</p>
+        ${subsystemDescription(sub)}
       </div>
       <div class="insp-card">
         <h4>Giao thức kết nối</h4>
@@ -570,7 +577,7 @@ function openSubsystemDetail(subsystemId) {
     </div>
     <div class="dm-section">
       <h4>Mô tả kỹ thuật</h4>
-      <p>${esc(sub.summary || "—")}</p>
+      ${subsystemDescription(sub)}
     </div>
     <div class="dm-section">
       <h4>Giao thức kết nối (${protos.length})</h4>
@@ -686,12 +693,33 @@ function renderBomFilters() {
   if (!wrap) return;
   const pills = [{ id: "all", label: `Tất cả (${COMPONENTS.length})` }]
     .concat(SUBSYSTEMS.map((s) => ({ id: s.id, label: s.shortName || s.name })));
-  wrap.innerHTML = pills.map((p) => `<button type="button" class="chip-btn ${state.bomFilter === p.id ? "is-active" : ""}" data-bom-filter="${esc(p.id)}">${esc(p.label)}</button>`).join("");
+  wrap.innerHTML = pills.map((p) => `<button type="button" class="chip-btn ${state.bomFilter === p.id ? "is-active" : ""}" aria-pressed="${state.bomFilter === p.id}" data-bom-filter="${esc(p.id)}">${esc(p.label)}</button>`).join("");
+}
+
+// Chỉ cập nhật giá trị, không thay nút đang giữ focus khi đổi bộ lọc.
+function renderCostShares(total) {
+  const wrap = document.getElementById("bom-subtotals");
+  if (!wrap) return;
+  if (!wrap.children.length) {
+    wrap.innerHTML = SUBSYSTEMS.map(s => `<button type="button" class="sub-pill" style="--sc:${esc(s.color)}" data-bom-filter="${esc(s.id)}" aria-controls="bom-table">
+      <span>${esc(s.shortName || s.name)}</span>
+      <strong></strong>
+      <span class="cost-share"><span class="cost-track" aria-hidden="true"></span><span class="percent"></span></span>
+    </button>`).join("");
+  }
+  for (const button of wrap.children) {
+    const id = button.dataset.bomFilter;
+    const cost = getSubsystemSubtotal(id);
+    const share = total > 0 ? cost * 100 / total : 0;
+    button.querySelector("strong").textContent = fmtVnd(cost);
+    button.querySelector(".percent").textContent = share.toLocaleString("vi-VN", {maximumFractionDigits: 1}) + "%";
+    button.style.setProperty("--share", share + "%");
+    button.setAttribute("aria-pressed", String(state.bomFilter === id));
+  }
 }
 
 function renderBomTable() {
   const tbody = document.getElementById("bom-tbody");
-  const subStrip = document.getElementById("bom-subtotals");
   const grandEl = document.getElementById("bom-grand-total");
   const filteredEl = document.getElementById("bom-filtered-total");
   const countEl = document.getElementById("bom-visible-count");
@@ -701,9 +729,7 @@ function renderBomTable() {
   if (grandEl) grandEl.textContent = fmtVnd(grandTotal);
   if (heroKpi) heroKpi.textContent = fmtVnd(grandTotal);
 
-  if (subStrip) {
-    subStrip.innerHTML = SUBSYSTEMS.map((s) => `<span class="sub-pill" style="--sc:${esc(s.color)}"><span class="dot"></span>${esc(s.shortName || s.name)}: <strong>${fmtVnd(getSubsystemSubtotal(s.id))}</strong></span>`).join("");
-  }
+  renderCostShares(grandTotal);
 
   const q = state.bomSearch.trim().toLowerCase();
   const rows = COMPONENTS.filter((c) => {
@@ -797,6 +823,12 @@ function setExplode(sys, sub) {
   syncModePills();
 }
 
+function goToStudio() {
+  const studio = document.getElementById("studio");
+  studio.focus({ preventScroll: true });
+  studio.scrollIntoView({ block: "start" });
+}
+
 function selectPart(partId, { scrollStudio = false, isolate = state.isolateMode, flyTo = true } = {}) {
   const comp = componentMap.get(partId);
   if (!comp) return;
@@ -807,7 +839,7 @@ function selectPart(partId, { scrollStudio = false, isolate = state.isolateMode,
   renderTree();
   renderInspector();
   syncModePills();
-  if (scrollStudio) document.getElementById("studio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (scrollStudio) goToStudio();
   engine?.selectPart(partId, { isolate, flyTo });
 }
 
@@ -821,7 +853,7 @@ function selectSubsystem(subsystemId, { scrollStudio = false, isolate = false, f
   renderTree();
   renderInspector();
   syncModePills();
-  if (scrollStudio) document.getElementById("studio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (scrollStudio) goToStudio();
   engine?.selectSubsystem(subsystemId, { isolate: state.isolateMode, flyTo });
 }
 
@@ -913,49 +945,6 @@ function setEcoMode(enabled, { notify = false } = {}) {
   engine?.setEcoMode(state.ecoMode);
   fxCtl?.sync();
   if (notify) showToast(state.ecoMode ? "Đã bật chế độ Tiết kiệm (Eco)" : "Đã bật đồ họa đầy đủ");
-}
-
-function initAmbientParticles() {
-  const canvas = document.getElementById("fx-canvas");
-  if (!canvas || !canvas.getContext) return null;
-  const ctx = canvas.getContext("2d");
-  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-  let w = 0, h = 0, raf = 0;
-  const dots = Array.from({ length: 34 }, () => ({
-    x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2,
-    vy: 0.00018 + Math.random() * 0.00035, vx: (Math.random() - 0.5) * 0.00015,
-    a: 0.16 + Math.random() * 0.32
-  }));
-
-  const resize = () => {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-  };
-  const shouldRun = () => !document.hidden && !state.ecoMode && !(reduced && reduced.matches);
-  const draw = () => {
-    if (!shouldRun()) { raf = 0; ctx.clearRect(0, 0, w, h); return; }
-    ctx.clearRect(0, 0, w, h);
-    for (const d of dots) {
-      d.x = (d.x + d.vx + 1) % 1;
-      d.y = (d.y - d.vy + 1) % 1;
-      ctx.beginPath();
-      ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(110, 231, 183, ${d.a})`;
-      ctx.fill();
-    }
-    raf = requestAnimationFrame(draw);
-  };
-  const sync = () => {
-    if (shouldRun() && !raf) raf = requestAnimationFrame(draw);
-    if (!shouldRun() && raf) { cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, w, h); }
-  };
-
-  resize();
-  window.addEventListener("resize", resize);
-  document.addEventListener("visibilitychange", sync);
-  reduced?.addEventListener?.("change", sync);
-  sync();
-  return { sync };
 }
 
 /* ==================== THREE.JS ENGINE INIT ==================== */
@@ -1060,16 +1049,19 @@ function bindEvents() {
     mobileBtn?.setAttribute("aria-expanded", "false");
   }));
 
+  document.getElementById("cutaway-link")?.addEventListener("click", () => switchDockTab("cutaway"));
   // Hero quick jumps
   document.getElementById("hero-quick-jumps")?.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     if (!btn) return;
     if (btn.dataset.jumpExplode) {
-      document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
+      goToStudio();
+      resetStudioView();
       switchDockTab("explode");
       const v = Number(btn.dataset.jumpExplode);
       setExplode(v, v * 0.8);
     } else if (btn.dataset.jumpSubsystem) {
+      setExplode(0, 0);
       selectSubsystem(btn.dataset.jumpSubsystem, { scrollStudio: true, isolate: true, flyTo: true });
     }
   });
@@ -1314,13 +1306,20 @@ function bindEvents() {
   });
 
   // BOM filters, search, edits, export, reset
-  document.getElementById("bom-filters")?.addEventListener("click", (e) => {
+  function filterBom(e) {
     const btn = e.target.closest("[data-bom-filter]");
     if (!btn) return;
-    state.bomFilter = btn.dataset.bomFilter;
-    renderBomFilters();
+    const id = btn.dataset.bomFilter;
+    state.bomFilter = id === state.bomFilter && btn.classList.contains("sub-pill") ? "all" : id;
+    document.querySelectorAll("#bom-filters button").forEach(button => {
+      const active = button.dataset.bomFilter === state.bomFilter;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
     renderBomTable();
-  });
+  }
+  document.getElementById("bom-filters")?.addEventListener("click", filterBom);
+  document.getElementById("bom-subtotals")?.addEventListener("click", filterBom);
   document.getElementById("bom-search")?.addEventListener("input", (e) => {
     state.bomSearch = e.target.value;
     renderBomTable();
@@ -1337,10 +1336,14 @@ function bindEvents() {
     const cell = document.querySelector(`[data-bom-line="${CSS.escape(id)}"]`);
     if (cell) cell.textContent = fmtVnd(q * pr);
     syncAllBomViews({ skipTable: true });
-    // update subtotal strip + filtered sum gently
-    const subStrip = document.getElementById("bom-subtotals");
-    if (subStrip) {
-      subStrip.innerHTML = SUBSYSTEMS.map((s) => `<span class="sub-pill" style="--sc:${esc(s.color)}"><span class="dot"></span>${esc(s.shortName || s.name)}: <strong>${fmtVnd(getSubsystemSubtotal(s.id))}</strong></span>`).join("");
+    renderCostShares(getGrandTotal());
+    const filtered = document.getElementById("bom-filtered-total");
+    if (filtered && !filtered.hidden) {
+      let sum = 0;
+      for (const row of document.querySelectorAll("[data-bom-row]")) {
+        sum += getPricing(componentMap.get(row.dataset.bomRow)).total;
+      }
+      filtered.textContent = `Tổng nhóm đang lọc: ${fmtVnd(sum)}`;
     }
   });
   document.getElementById("bom-tbody")?.addEventListener("click", (e) => {
@@ -1357,7 +1360,7 @@ function bindEvents() {
 
   // Global keyboard shortcuts + Focus trap (Detail Modal > Lightbox > Drawers > Fullscreen)
   const trapTab = (modalEl, e) => {
-    const focusables = [...modalEl.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+    const focusables = [...modalEl.querySelectorAll('button:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])')]
       .filter((el) => el.offsetParent !== null);
     if (!focusables.length) return;
     const first = focusables[0];
@@ -1408,21 +1411,6 @@ function bindEvents() {
       resetStudioView();
     }
   });
-
-  // Active nav highlight
-  const sections = ["overview", "studio", "architecture", "schematics", "bom", "team"]
-    .map((id) => document.getElementById(id)).filter(Boolean);
-  if ("IntersectionObserver" in window && sections.length) {
-    const obs = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        document.querySelectorAll(".main-nav a").forEach((a) => {
-          a.classList.toggle("is-active", a.dataset.nav === entry.target.id);
-        });
-      }
-    }, { rootMargin: "-35% 0px -55% 0px" });
-    sections.forEach((s) => obs.observe(s));
-  }
 }
 
 /* ==================== BOOT ==================== */
@@ -1445,7 +1433,7 @@ function boot() {
   renderBomTable();
   bindEvents();
 
-  fxCtl = initAmbientParticles();
+  fxCtl = initOverview();
   setEcoMode(state.ecoMode);
   init3DEngine();
 }

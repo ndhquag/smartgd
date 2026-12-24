@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
 
+  <link rel="preload" as="image" href="./assets/garden-overview.webp">
   <link rel="stylesheet" href="./css/styles.css">
 
   <script type="importmap">
@@ -32,7 +33,6 @@
   </div>
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-vignette" aria-hidden="true"></div>
-  <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
   <a class="skip-link" href="#studio">Bỏ qua đến Studio 3D</a>
 
@@ -101,6 +101,7 @@
       <a href="#team">Nhóm thực hiện</a>
       <a href="https://huy288326-cell.github.io/khu-vuon-iot/" class="mobile-live-link">Mở Dashboard Thực Tế ↗</a>
     </div>
+    <span class="reading-progress" aria-hidden="true"></span>
   </header>
 
   <main id="main-content">
@@ -109,102 +110,85 @@
       <div class="container">
         <div class="hero-grid">
           <div class="hero-copy">
-            <div class="eyebrow-badge" id="hero-badge">
-              <span class="badge-pulse" aria-hidden="true"></span>
-              <span>Trường THPT Vinh Xuân • Nhóm 2 – Lớp 12B6 • 2026 – 2027</span>
-            </div>
-
-            <h1 class="hero-title" id="hero-title">
-              Mô phỏng 3D &amp; Bóc tách Kỹ thuật
-              <span class="text-gradient">Khu Vườn Thông Minh IoT / AI</span>
-            </h1>
-
-            <p class="hero-subtitle" id="hero-subtitle">
-              Phòng thí nghiệm số trực quan hóa toàn bộ 7 phân hệ phần cứng, 34 linh kiện 3D lắp ráp theo kích thước thực, công nghệ cắt mặt cắt 4 chiều soi sâu bên trong luống đất, tủ ESP32 và buồng quang phổ NPK 7×9.
-            </p>
-
+            <div class="hero-kicker">Phòng thí nghiệm 3D <span>IoT + AI</span></div>
+            <h1 class="hero-title" id="hero-title">Khu vườn <span class="text-gradient">thông minh</span></h1>
+            <p class="hero-subtitle" id="hero-subtitle">Tách từng lớp mô hình để xem khu vườn đo dinh dưỡng đất, tự che mưa và phát hiện sâu bệnh bằng camera AI.</p>
             <div class="hero-actions">
               <a href="#studio" class="btn btn-primary btn-lg">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/>
-                  <path d="m3 7 9 5 9-5M12 22V12"/>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2 3 7v10l9 5 9-5V7l-9-5ZM3 7l9 5 9-5M12 22V12"/>
                 </svg>
-                <span>Khám phá Mô phỏng 3D</span>
+                Mở Studio 3D
               </a>
               <a id="hero-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" class="btn btn-glass btn-lg">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
                 </svg>
-                <span>Dashboard Giám Sát Thực Tế</span>
+                Dữ liệu trực tiếp
               </a>
             </div>
-
-            <div class="hero-kpis" role="list" aria-label="Chỉ số tổng quan dự án">
-              <div class="kpi-chip" role="listitem">
-                <span class="kpi-val" id="kpi-subsystems">7</span>
-                <span class="kpi-lbl">Phân hệ phần cứng</span>
-              </div>
-              <div class="kpi-chip" role="listitem">
-                <span class="kpi-val" id="kpi-parts">34</span>
-                <span class="kpi-lbl">Linh kiện 3D chi tiết</span>
-              </div>
-              <div class="kpi-chip" role="listitem">
-                <span class="kpi-val">4D</span>
-                <span class="kpi-lbl">Mặt cắt X/Y/Z/Chéo</span>
-              </div>
-              <div class="kpi-chip kpi-accent" role="listitem">
-                <span class="kpi-val" id="kpi-total-bom">—</span>
-                <span class="kpi-lbl">Tổng dự toán BOM</span>
-              </div>
-            </div>
+            <div id="hero-badge"><span>THPT Vinh Xuân • Nhóm 2 – Lớp 12B6 • 2026 – 2027</span></div>
           </div>
 
-          <aside class="hero-showcase glass" aria-label="Điểm nhấn kỹ thuật và lối tắt Studio 3D">
-            <div class="showcase-head">
-              <span class="eyebrow">Cấu trúc số hóa CAD / WebGL</span>
-              <span class="chip chip-emerald">Three.js v0.164</span>
-            </div>
-
-            <div class="spec-matrix">
-              <div class="spec-node" style="--c: var(--accent)">
-                <span class="spec-tag">Điều khiển trung tâm</span>
-                <strong>ESP32 + MQTT EMQX</strong>
-                <small>UDP 4210 • Apps Script • OLED</small>
-              </div>
-              <div class="spec-node" style="--c: var(--n)">
-                <span class="spec-tag">Quang phổ NPK đất</span>
-                <strong>ESP32-C3 + PCB 7×9</strong>
-                <small>Beer-Lambert • 470/625/890nm</small>
-              </div>
-              <div class="spec-node" style="--c: var(--sky)">
-                <span class="spec-tag">Thị giác sâu bệnh</span>
-                <strong>ESP32-S3 + OV5640</strong>
-                <small>Camera Mast • AI Vision</small>
-              </div>
-              <div class="spec-node" style="--c: var(--hum)">
-                <span class="spec-tag">Trợ lý giọng nói</span>
-                <strong>"Hey Coconut" I2S</strong>
-                <small>ST7789 TFT • WakeWord + VAD</small>
-              </div>
-            </div>
-
-            <div class="quick-jumps">
-              <span class="quick-jumps-label">Mở nhanh góc nhìn chuyên sâu:</span>
-              <div class="quick-jumps-list" id="hero-quick-jumps">
-                <button type="button" class="jump-chip" data-jump-explode="0.85">Tách lớp toàn hệ</button>
-                <button type="button" class="jump-chip" data-jump-subsystem="npk-ec-probe">Buồng NPK 7×9</button>
-                <button type="button" class="jump-chip" data-jump-subsystem="main-controller">Tủ ESP32 chính</button>
-                <button type="button" class="jump-chip" data-jump-subsystem="auto-roof">Mái che NEMA14</button>
-              </div>
-            </div>
-          </aside>
+          <!-- Cùng hệ tọa độ cho ảnh kết xuất, đường dẫn và các điểm chọn. -->
+          <div id="hero-quick-jumps" class="garden-map" role="group" aria-label="Chọn bộ phận để mở trong Studio 3D">
+            <canvas id="fx-canvas" aria-hidden="true"></canvas>
+            <svg class="garden-frame" viewBox="0 0 672 528" aria-hidden="true">
+              <defs>
+                <radialGradient id="base-light">
+                  <stop stop-color="#061c15" stop-opacity=".9"/>
+                  <stop offset=".78" stop-color="#147c58" stop-opacity=".2"/>
+                  <stop offset="1" stop-color="#49dba1" stop-opacity=".06"/>
+                </radialGradient>
+              </defs>
+              <g stroke="#62e6b3" fill="none" stroke-width="1">
+                <ellipse cx="336" cy="319" rx="310" ry="131" opacity=".25" stroke-dasharray="2 5"/>
+                <ellipse cx="336" cy="319" rx="286" ry="118" opacity=".75" fill="url(#base-light)"/>
+                <ellipse cx="336" cy="319" rx="264" ry="106" opacity=".32"/>
+                <ellipse cx="336" cy="319" rx="242" ry="95" opacity=".2" stroke-dasharray="2 7"/>
+              </g>
+            </svg>
+            <img class="garden-image" width="1680" height="1320" src="./assets/garden-overview.webp" fetchpriority="high" alt="Mô hình vườn với mái che đang nâng, luống cây, đầu đo NPK và khoang điện hai tầng." draggable="false">
+            <svg class="garden-lines" viewBox="0 0 672 528" fill="none" aria-hidden="true">
+              <g class="roof-key"><path d="M194 72H260L346 154"/><circle cx="346" cy="154" r="5"/></g>
+              <g class="probe-key"><path d="M568 138H472L374 233"/><circle cx="374" cy="233" r="5"/></g>
+              <g class="control-key"><path d="M93 396H130L185 298"/><circle cx="185" cy="298" r="5"/></g>
+              <g class="voice-key"><path d="M564 468H522L480 389"/><circle cx="480" cy="389" r="5"/></g>
+            </svg>
+            <button class="garden-key roof-key" data-jump-subsystem="auto-roof" type="button" title="Mở phân hệ mái che NEMA14 trong Studio 3D">Mái che</button>
+            <button class="garden-key probe-key" data-jump-subsystem="npk-ec-probe" type="button" title="Mở buồng quang phổ NPK 7×9 trong Studio 3D">Đầu đo NPK</button>
+            <button class="garden-key control-key" data-jump-subsystem="main-controller" type="button" title="Mở tủ điều khiển chính trong Studio 3D">Tủ ESP32</button>
+            <button class="garden-key voice-key" data-jump-subsystem="ai-voice" type="button" title="Mở trợ lý giọng nói trong Studio 3D">Hey Coconut</button>
+            <button type="button" class="explode-link" data-jump-explode="0.85">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+              Tách lớp mô hình
+            </button>
+          </div>
         </div>
+        <nav class="hero-kpis" aria-label="Số liệu và lối tắt của dự án">
+          <a href="#architecture" class="kpi-chip">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 11v6m-10 5v-5h20v5M16 17v5"/><rect x="11" y="3" width="10" height="8" rx="2"/><rect x="2" y="22" width="8" height="7" rx="1.5"/><rect x="12" y="22" width="8" height="7" rx="1.5"/><rect x="22" y="22" width="8" height="7" rx="1.5"/></svg>
+            <span class="kpi-val" id="kpi-subsystems">7</span><span class="kpi-lbl">Phân hệ</span>
+          </a>
+          <a href="#studio" class="kpi-chip">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="3"/><path d="M11 2v4m5-4v4m5-4v4M11 26v4m5-4v4m5-4v4M2 11h4m-4 5h4m-4 5h4m20-10h4m-4 5h4m-4 5h4M12 12h8v8h-8z"/></svg>
+            <span class="kpi-val" id="kpi-parts">34</span><span class="kpi-lbl">Linh kiện 3D</span>
+          </a>
+          <a href="#studio" class="kpi-chip" id="cutaway-link">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m2 9 14-7 14 7-14 7zM2 16l14 7 14-7M2 23l14 7 14-7"/></svg>
+            <span class="kpi-val" id="kpi-planes">4</span><span class="kpi-lbl">Hướng cắt</span>
+          </a>
+          <a href="#bom" class="kpi-chip">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="8" rx="12" ry="5"/><path d="M4 8v16c0 6.6 24 6.6 24 0V8M4 16c0 6.6 24 6.6 24 0"/></svg>
+            <span class="kpi-val" id="kpi-total-bom">—</span><span class="kpi-lbl">Dự toán linh kiện</span>
+          </a>
+        </nav>
 
         <!-- Bối cảnh & Mục tiêu -->
         <div class="context-block">
           <div class="section-mini-head">
-            <span class="eyebrow">Bối cảnh &amp; Lý do nghiên cứu</span>
-            <h2>Giải bài toán canh tác thông minh bằng dữ liệu thực</h2>
+            <span class="eyebrow">Mục tiêu nghiên cứu</span>
+            <h2>Bốn trụ cột của khu vườn</h2>
           </div>
           <div class="context-grid" id="context-cards"></div>
         </div>
@@ -212,8 +196,13 @@
         <!-- Quy trình nghiên cứu -->
         <div class="workflow-block">
           <div class="section-mini-head">
-            <span class="eyebrow">Quy trình thực hiện</span>
-            <h2>Từ thiết kế mạch đến mô phỏng 3D &amp; giám sát thời gian thực</h2>
+            <span class="eyebrow">Quy trình vận hành</span>
+            <h2>Từ tín hiệu cảm biến đến hành động</h2>
+          </div>
+          <div class="flow-nav" hidden>
+            <button type="button" aria-controls="workflow-steps" id="flow-prev">Bước trước</button>
+            <span id="flow-count" role="status"></span>
+            <button type="button" aria-controls="workflow-steps" id="flow-next">Bước tiếp</button>
           </div>
           <ol class="workflow-steps" id="workflow-steps"></ol>
         </div>
@@ -221,11 +210,11 @@
     </section>
 
     <!-- ==================== 2. STUDIO 3D SIÊU CHI TIẾT ==================== -->
-    <section id="studio" class="section studio-section" aria-label="Studio 3D Siêu Chi Tiết">
+    <section id="studio" tabindex="-1" class="section studio-section" aria-label="Studio 3D">
       <div class="studio-header">
         <div class="studio-title-group">
-          <span class="eyebrow">Trung tâm tương tác • WebGL Real-time</span>
-          <h2>Studio 3D Siêu Chi Tiết</h2>
+          <span class="eyebrow">Mô hình tương tác</span>
+          <h2>Studio 3D</h2>
         </div>
 
         <div class="studio-toolbar">
@@ -560,7 +549,7 @@
       <div class="container">
         <div class="section-head">
           <span class="eyebrow">Kiến trúc phần cứng &amp; giao thức</span>
-          <h2>7 Phân hệ liên kết đồng bộ</h2>
+          <h2>7 phân hệ trong khu vườn</h2>
           <p>Mỗi phân hệ đảm nhận một nhiệm vụ độc lập, kết nối xuyên suốt qua MQTT EMQX, UDP 4210, WebSocket Relay, I2C/I2S/ADC và đồng bộ Google Apps Script.</p>
         </div>
 
@@ -574,7 +563,7 @@
         <div class="section-head section-head-split">
           <div>
             <span class="eyebrow">Tài liệu kỹ thuật gốc</span>
-            <h2>Sơ đồ nguyên lý &amp; Mạch PCB 7×9</h2>
+            <h2>Sơ đồ nguyên lý và mạch PCB 7×9</h2>
             <p>Ảnh chụp 3D mạch thực tế, sơ đồ đấu dây nguồn/tín hiệu và bản vẽ PCB quang phổ NPK có thể phóng to chi tiết.</p>
           </div>
           <div class="schematic-actions">
@@ -600,7 +589,7 @@
         <div class="section-head section-head-split">
           <div>
             <span class="eyebrow">Bóc tách vật tư &amp; kinh phí</span>
-            <h2>Bảng Dự Toán Chi Phí (BOM) Tương Tác</h2>
+            <h2>Dự toán linh kiện (BOM)</h2>
             <p>Chỉnh sửa trực tiếp <strong>Số lượng</strong> và <strong>Đơn giá (VNĐ)</strong> ngay tại bảng hoặc trong Inspector 3D — mọi thay đổi tự động đồng bộ 2 chiều và lưu trong trình duyệt.</p>
           </div>
           <div class="bom-actions">
@@ -634,7 +623,8 @@
           </div>
         </div>
 
-        <div class="bom-subtotals" id="bom-subtotals" aria-label="Tạm tính từng phân hệ"></div>
+        <p class="cost-hint">Mỗi thanh thể hiện tỷ lệ chi phí của phân hệ trong tổng dự toán. Chọn một thẻ để lọc, chọn lại để bỏ lọc.</p>
+        <div class="bom-subtotals" id="bom-subtotals" role="group" aria-label="Chi phí và tỷ trọng từng phân hệ"></div>
 
         <div class="bom-table-hint" aria-hidden="true">Thẻ dọc tối ưu cho di động • Chỉnh SL &amp; Đơn giá trực tiếp</div>
         <div class="table-wrap glass">
@@ -678,10 +668,10 @@
           </div>
           <div class="team-banner-links">
             <a id="footer-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" class="btn btn-primary btn-sm">
-              <span>Mở Dashboard Giám Sát Thực Tế</span>
+              <span>Mở Live Dashboard</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
             </a>
-            <span class="local-note" id="local-dashboard-note">Giao diện local: <code>Web/index.html</code></span>
+            <a class="mini-text-btn" href="#overview">Về đầu trang</a>
           </div>
         </div>
 
@@ -696,12 +686,7 @@
         <strong>Khu Vườn Thông Minh • 3D Lab</strong>
         <span>© 2026–2027 Nhóm 2 – Lớp 12B6, Trường THPT Vinh Xuân</span>
       </div>
-      <div class="compliance-strip" aria-label="Tiêu chuẩn chất lượng NDHQ Digital Lab">
-        <span class="comp-pill">Performance • Eco Ready</span>
-        <span class="comp-pill">Accessibility • WCAG AA</span>
-        <span class="comp-pill">Modular ES6</span>
-        <span class="comp-pill">Reduced Motion</span>
-      </div>
+      <a href="#studio" class="btn btn-glass btn-sm">Trở lại Studio 3D</a>
     </div>
   </footer>
 
