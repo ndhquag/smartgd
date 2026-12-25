@@ -5,9 +5,10 @@ import {
   CROSS_SECTION_PRESETS,
   SCHEMATICS
 } from "./data/project-data.js";
-import { Garden3DEngine } from "./scene/garden-engine.js";
+import { Garden3DEngine } from "./scene/garden-engine.js?v=signal1";
+import { initSignals } from "./signals.js";
 import { initOrbit } from "./orbit.js?v=flow1";
-import { attachStudio, initJourney } from "./intro.js?v=flow1";
+import { attachStudio, initJourney } from "./intro.js?v=signal1";
 import { initOverview } from "./overview.js?v=flow1";
 
 const BOM_STORAGE_KEY = "kvtm_bom_overrides_v1";
@@ -56,6 +57,7 @@ const state = {
 };
 
 let engine = null;
+let signals;
 let fxCtl = null;
 let toastTimer = null;
 let lastFocusedBeforeLb = null;
@@ -1034,6 +1036,7 @@ function init3DEngine() {
     }
   }
   attachStudio(engine);
+  if (engine) signals = initSignals(engine, state, closeDrawers);
 }
 
 /* ==================== EVENT BINDINGS ==================== */
@@ -1390,6 +1393,7 @@ function bindEvents() {
       const leftOpen = document.getElementById("studio-left")?.classList.contains("is-open");
       const rightOpen = document.getElementById("studio-right")?.classList.contains("is-open");
       if (leftOpen || rightOpen) { closeDrawers(); return; }
+      if (signals?.active()) { signals.close(); return; }
       const shell = document.getElementById("studio-shell");
       if (shell?.classList.contains("is-fullscreen")) {
         shell.classList.remove("is-fullscreen");
@@ -1413,7 +1417,8 @@ function bindEvents() {
     }
     const tag = document.activeElement?.tagName;
     if ((e.key === "r" || e.key === "R") && tag !== "INPUT" && tag !== "TEXTAREA") {
-      resetStudioView();
+      if (signals?.active()) { e.stopPropagation(); signals.recenter(); }
+      else resetStudioView();
     }
   });
 }

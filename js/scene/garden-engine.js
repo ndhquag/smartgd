@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { buildSmartGardenModel } from "./garden-models.js";
+import { buildSmartGardenModel } from "./garden-models.js?v=signal1";
 
 const CLIP_KEYS = ["x", "y", "z", "diagonal"];
 const CLIP_COLORS = {
@@ -1136,6 +1136,7 @@ export class Garden3DEngine {
   }
 
   _pickPartAtClientPos(clientX, clientY) {
+    if (this.signalFrame) return null;
     const canvas = this.renderer?.domElement;
     if (!canvas || !this.camera || this.raycastTargets.length === 0) return null;
 
@@ -1339,6 +1340,7 @@ export class Garden3DEngine {
   }
 
   _onDoubleClick(ev) {
+    if (this.signalFrame) return;
     const hit = this._pickPartAtClientPos(ev.clientX, ev.clientY);
     if (hit) {
       this.selectPart(hit.partId, { isolate: this.isolateMode, flyTo: true });
@@ -1558,6 +1560,7 @@ export class Garden3DEngine {
     this._updateCameraTween(dt);
     this.controls.update();
 
+    this.signalFrame?.(now);
     // Render frame
     this._renderNow();
 

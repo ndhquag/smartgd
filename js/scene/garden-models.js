@@ -1266,7 +1266,10 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
     }
     // Soft UV purple-blue grow light glows strongest when canopy is closed over right garden bay
     if (anim.uvLight) {
-      anim.uvLight.intensity = 0.65 + (1 - anim.roofProgress) * 1.45 + 0.12 * Math.sin(elapsed * 2.2);
+      const manual = typeof simState.light === "boolean";
+      anim.uvLight.intensity = manual ? (simState.light ? 5.5 : 0)
+        : 0.65 + (1 - anim.roofProgress) * 1.45 + 0.12 * Math.sin(elapsed * 2.2);
+      M.uvGrowStrip.emissiveIntensity = manual ? (simState.light ? 3 : 0) : 1.65;
     }
 
     if (anim.limitOpenLed) {
@@ -1319,7 +1322,7 @@ export function buildSmartGardenModel({ clippingPlanes = [] } = {}) {
           if (p.life > 1) p.life -= 1;
           const t = p.life;
           arr[i * 3] = p.ox + p.dx * t * 1.2;
-          arr[i * 3 + 1] = p.oy - t * 0.38;
+          arr[i * 3 + 1] = p.oy + t * (1.36 - t * 1.2) + p.dx * .54;
           arr[i * 3 + 2] = p.oz + p.dz * t * 0.9;
         }
         attr.needsUpdate = true;

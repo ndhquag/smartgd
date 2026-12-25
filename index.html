@@ -15,7 +15,8 @@
   <link rel="preload" as="image" href="./assets/garden-overview.webp">
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="stylesheet" href="./css/motion.css?v=flow1">
-  <link rel="modulepreload" href="./js/intro.js?v=flow1">
+  <link rel="stylesheet" href="./css/signals.css">
+  <link rel="modulepreload" href="./js/intro.js?v=signal1">
   <link rel="modulepreload" href="./js/orbit.js?v=flow1">
 
   <script type="importmap">
@@ -157,7 +158,11 @@
         </div>
 
         <div class="studio-tour">
-          <a href="#map" id="studio-orbit"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Bản đồ<span>7 phân hệ</span></a>
+          <button id="trace-start" type="button" hidden aria-label="Theo dấu tín hiệu trên mô hình" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"><path d="M1 12h5l3-9 5 18 3-9h6"/></svg>
+            <span>Theo dấu <b>tín hiệu</b></span>
+          </button>
+          <a href="#map" id="studio-orbit" aria-label="Bản đồ 7 phân hệ"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-32 12 12)"/><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>Bản đồ<span>7 phân hệ</span></a>
         </div>
         <div class="studio-toolbar">
           <button type="button" class="btn btn-glass btn-sm drawer-toggle" id="btn-toggle-tree" aria-controls="studio-left" aria-expanded="false">
@@ -216,6 +221,15 @@
           <div class="viewport-frame glass">
             <div id="garden-viewport" class="garden-viewport" role="region" aria-label="Không gian mô phỏng 3D tương tác Khu Vườn Thông Minh"></div>
 
+            <div id="signal-hud" hidden>
+              <svg id="signal-wire" width="100%" height="100%" aria-hidden="true">
+                <path class="wire-shadow"/><path class="wire-main"/><path class="wire-flow"/>
+              </svg>
+              <div id="signal-nodes"></div>
+              <div class="scope-title"><i></i>Mô phỏng 3D</div>
+              <button type="button" id="trace-close" aria-label="Đóng mô phỏng tín hiệu">×</button>
+              <span class="scope-help">Kéo để xoay · Chọn điểm 1, 2, 3 để xem từng bước</span>
+            </div>
             <!-- Thanh chế độ nổi phía trên -->
             <div class="vp-top-bar">
               <div class="mode-pills" role="group" aria-label="Chế độ xem 3D nhanh">
@@ -470,6 +484,19 @@
           </div>
         </div>
 
+        <aside id="signal-deck" hidden aria-label="Theo dấu tín hiệu">
+          <div id="signal-routes" role="group" aria-label="Thiết bị"></div>
+          <div class="signal-copy">
+            <div id="signal-kind"></div>
+            <h3 id="signal-title" aria-live="polite"></h3>
+            <p id="signal-description"></p>
+          </div>
+          <div class="signal-steps" role="group" aria-label="Các bước xử lý"></div>
+          <div class="signal-bottom">
+            <button id="trace-play" type="button">Chạy thử</button>
+            <a id="trace-live">Mở Dashboard ↗</a>
+          </div>
+        </aside>
         <!-- PANE PHẢI: INSPECTOR CHI TIẾT -->
         <aside class="studio-pane studio-right glass" id="studio-right" aria-label="Bảng thông số chi tiết linh kiện">
           <div class="pane-head">
@@ -806,6 +833,6 @@
   <!-- Toast notifications -->
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/main.js?v=flow1"></script>
+  <script type="module" src="./js/main.js?v=signal1"></script>
 </body>
 </html>

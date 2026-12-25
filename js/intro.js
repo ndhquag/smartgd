@@ -164,8 +164,15 @@ function paintSky(p) {
 
 function measure(){
   w=stage.clientWidth;h=stage.clientHeight;
+  const lastRange=range;
   range=el("studio").offsetTop;
   top=track.getBoundingClientRect().top+scrollY-parseFloat(getComputedStyle(stage).top);
+  // Khi xoay máy, giữ đúng khung Studio nếu vừa đứng tại mốc tương tác.
+  if (lastRange && lastRange!==range && phase==='studio' &&
+      (studio.classList.contains('tracing') || Math.abs(scrollY-top-lastRange)<10)) {
+    progress=1;
+    window.scrollTo({top:top+range,behavior:'instant'});
+  }
   const shell=studio.querySelector(".viewport-frame").getBoundingClientRect();
   rect={width:viewport.clientWidth,height:viewport.clientHeight};
   // Lọc theo thao tác của người dùng để đổi kích thước không làm mất góc đã chọn.
