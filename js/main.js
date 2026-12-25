@@ -4,17 +4,16 @@ import {
   COMPONENTS,
   CROSS_SECTION_PRESETS,
   SCHEMATICS
-} from "./data/project-data.js";
-import { Garden3DEngine } from "./scene/garden-engine.js?v=signal1";
+} from "./data/project-data.js?v=school1";
+import { Garden3DEngine } from "./scene/garden-engine.js?v=school1";
 import { initSignals } from "./signals.js";
-import { initOrbit } from "./orbit.js?v=flow1";
+import { initOrbit } from "./orbit.js?v=school1";
 import { attachStudio, initJourney } from "./intro.js?v=signal1";
-import { initOverview } from "./overview.js?v=flow1";
+import { initOverview } from "./overview.js?v=school1";
 
 const BOM_STORAGE_KEY = "kvtm_bom_overrides_v1";
 const ECO_STORAGE_KEY = "kvtm_eco_mode_v1";
 const AXES = ["x", "y", "z", "diagonal"];
-const MEMBER_COLORS = ["#34d399", "#38bdf8", "#a78bfa", "#f0b45b", "#f472b6", "#a3e635", "#fb923c", "#fb7185"];
 
 const vndFmt = new Intl.NumberFormat("vi-VN");
 const fmtVnd = (n) => `${vndFmt.format(Math.round(Number(n) || 0))} ₫`;
@@ -115,12 +114,11 @@ function showToast(msg) {
 /* ==================== HERO & META ==================== */
 function renderMetaAndHero() {
   const school = PROJECT_META.school || "Trường THPT Vinh Xuân";
-  const group = PROJECT_META.group || "Nhóm 2 – Lớp 12B6";
   const year = PROJECT_META.academicYear || "2026 – 2027";
   const liveUrl = PROJECT_META.liveDashboardUrl || "https://huy288326-cell.github.io/khu-vuon-iot/";
 
   const badge = document.querySelector("#hero-badge span:last-child");
-  if (badge) badge.textContent = `${school} • ${group} • ${year}`;
+  if (badge) badge.textContent = `${school} • ${year}`;
   for (const id of ["header-live-cta", "hero-live-cta", "footer-live-cta"]) {
     const a = document.getElementById(id);
     if (a) a.href = liveUrl;
@@ -194,28 +192,6 @@ function renderMetaAndHero() {
     }).join("");
   }
 
-  // Team
-  const ts = document.getElementById("team-school");
-  const tg = document.getElementById("team-group");
-  const ty = document.getElementById("team-year");
-  if (ts) ts.textContent = school;
-  if (tg) tg.textContent = group;
-  if (ty) ty.textContent = `Năm học ${year} • Dự án nghiên cứu khoa học kỹ thuật Khu Vườn Thông Minh IoT/AI`;
-
-  const membersGrid = document.getElementById("members-grid");
-  if (membersGrid && Array.isArray(PROJECT_META.members)) {
-    membersGrid.innerHTML = PROJECT_META.members.map((m, idx) => {
-      const parts = String(m.name || "").trim().split(/\s+/);
-      const initials = parts.length >= 2 ? (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase() : String(m.name || "?").slice(0, 2).toUpperCase();
-      return `<article class="member-card glass" style="--mc: ${MEMBER_COLORS[idx % MEMBER_COLORS.length]}">
-        <div class="member-avatar" aria-hidden="true">${esc(initials)}</div>
-        <div class="member-info">
-          <strong>${esc(m.name)}</strong>
-          <small>${esc(m.role || "Thành viên nghiên cứu")}</small>
-        </div>
-      </article>`;
-    }).join("");
-  }
 }
 
 /* ==================== LEFT TREE ==================== */

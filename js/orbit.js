@@ -1,5 +1,5 @@
 // Bản đồ độc lập với camera của Studio. Dùng dữ liệu phân hệ thay cho tuyến mẫu.
-import { SUBSYSTEMS, COMPONENTS } from "./data/project-data.js";
+import { SUBSYSTEMS, COMPONENTS } from "./data/project-data.js?v=school1";
 
 const paths = [
   "M2 8l10-5 10 5-10 5z M2 12l10 5 10-5M2 16l10 5 10-5",

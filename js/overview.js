@@ -82,7 +82,7 @@ export function initOverview() {
         if (!lowMotion()) entry.target.classList.add("enter-section");
       }
     });
-    document.querySelectorAll(".context-grid, .workflow-block, .section-head, .team-banner").forEach(el => reveal.observe(el));
+    document.querySelectorAll(".context-grid, .workflow-block, .section-head").forEach(el => reveal.observe(el));
   }
   const schedule = initReadingProgress(lowMotion);
   initWorkflow(lowMotion);
@@ -90,7 +90,7 @@ export function initOverview() {
   let shineFrame=0, pane=null, x=0, y=0;
   document.addEventListener("pointermove",e=>{
     if (lowMotion() || e.pointerType!=="mouse") return;
-    const target=e.target.closest(".context-card,.workflow-step,.arch-card,.sch-card,.member-card,.kpi-chip,.studio-pane,.orb-card");
+    const target=e.target.closest(".context-card,.workflow-step,.arch-card,.sch-card,.kpi-chip,.studio-pane,.orb-card");
     if (target!==pane) {
       pane?.style.removeProperty("--glint");
       pane=target;
@@ -165,7 +165,7 @@ function initReadingProgress(lowMotion) {
     return { el, words };
   });
   let raf = 0, active = "", cy = scrollY, last = 0;
-  const selector = ".context-card, .workflow-step, .arch-card, .sch-card, .member-card, .hero-copy, .garden-map, .kpi-chip, .section-head, .team-banner";
+  const selector = ".context-card, .workflow-step, .arch-card, .sch-card, .hero-copy, .garden-map, .kpi-chip, .section-head";
 
   function paint(now) {
     raf = 0;

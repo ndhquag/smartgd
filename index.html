@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#05110c">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305110c'/%3E%3Cpath d='M16 3L27.5 9.6V22.4L16 29L4.5 22.4V9.6L16 3Z' stroke='%2334d399' stroke-width='2' fill='rgba(52,211,153,0.16)'/%3E%3Cpath d='M16 22V12M16 14C16 10.4 18.9 8.4 22.3 8.8C22 12.2 19.7 14.3 16 14ZM16 16.5C16 13.3 13.4 11.6 10.2 12C10.5 15.1 12.7 16.9 16 16.5Z' stroke='%23a3e635' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <meta name="description" content="Mô phỏng 3D tương tác, mặt cắt đa chiều, sơ đồ mạch PCB 7x9 và dự toán BOM hệ thống Khu Vườn Thông Minh IoT/AI — Trường THPT Vinh Xuân, Nhóm 2 Lớp 12B6 (2026–2027).">
+  <meta name="description" content="Mô phỏng 3D tương tác, mặt cắt đa chiều, sơ đồ mạch PCB 7x9 và dự toán BOM hệ thống Khu Vườn Thông Minh IoT/AI — Trường THPT Vinh Xuân (2026–2027).">
   <title>Khu Vườn Thông Minh • 3D Lab | THPT Vinh Xuân</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,11 +13,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="preload" as="image" href="./assets/garden-overview.webp">
-  <link rel="stylesheet" href="./css/styles.css">
-  <link rel="stylesheet" href="./css/motion.css?v=flow1">
+  <link rel="stylesheet" href="./css/styles.css?v=school1">
+  <link rel="stylesheet" href="./css/motion.css?v=school1">
   <link rel="stylesheet" href="./css/signals.css">
   <link rel="modulepreload" href="./js/intro.js?v=signal1">
-  <link rel="modulepreload" href="./js/orbit.js?v=flow1">
+  <link rel="modulepreload" href="./js/orbit.js?v=school1">
 
   <script type="importmap">
   {
@@ -69,7 +69,6 @@
         <a href="#architecture" data-nav="architecture">Kiến trúc</a>
         <a href="#schematics" data-nav="schematics">Sơ đồ &amp; PCB</a>
         <a href="#bom" data-nav="bom">Dự toán BOM</a>
-        <a href="#team" data-nav="team">Nhóm</a>
       </nav>
 
       <div class="topbar-actions">
@@ -105,7 +104,6 @@
       <a href="#architecture">Kiến trúc 7 phân hệ</a>
       <a href="#schematics">Sơ đồ &amp; PCB 7×9</a>
       <a href="#bom">Dự toán BOM</a>
-      <a href="#team">Nhóm thực hiện</a>
       <a href="https://huy288326-cell.github.io/khu-vuon-iot/" class="mobile-live-link">Mở Dashboard Thực Tế ↗</a>
     </div>
     <span class="reading-progress" aria-hidden="true"></span>
@@ -120,7 +118,7 @@
         <section id="garden-intro" aria-labelledby="intro-title">
           <canvas id="intro-sky" aria-hidden="true"></canvas>
           <div class="intro-copy">
-            <div class="intro-id"><span></span>THPT VINH XUÂN <i></i> NHÓM 2</div>
+            <div class="intro-id"><span></span>THPT VINH XUÂN</div>
             <h1 id="intro-title">Khu Vườn<br><em>Thông Minh</em></h1>
             <p>Phòng thí nghiệm 3D <b>·</b> IoT &amp; AI</p>
           </div>
@@ -538,7 +536,7 @@
                 Dữ liệu trực tiếp
               </a>
             </div>
-            <div id="hero-badge"><span>THPT Vinh Xuân • Nhóm 2 – Lớp 12B6 • 2026 – 2027</span></div>
+            <div id="hero-badge"><span>THPT Vinh Xuân • 2026 – 2027</span></div>
           </div>
 
           <!-- Cùng hệ tọa độ cho ảnh kết xuất, đường dẫn và các điểm chọn. -->
@@ -732,36 +730,22 @@
       </div>
     </section>
 
-    <!-- ==================== 6. NHÓM NGHIÊN CỨU & FOOTER ==================== -->
-    <section id="team" class="section team-section">
-      <div class="container">
-        <div class="team-banner glass">
-          <div class="team-banner-copy">
-            <span class="eyebrow" id="team-school">Trường THPT Vinh Xuân</span>
-            <h2 id="team-group">Nhóm 2 – Lớp 12B6</h2>
-            <p id="team-year">Năm học 2026 – 2027 • Dự án nghiên cứu khoa học kỹ thuật hệ thống Khu Vườn Thông Minh IoT/AI</p>
-          </div>
-          <div class="team-banner-links">
-            <a id="footer-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" class="btn btn-primary btn-sm">
-              <span>Mở Live Dashboard</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
-            </a>
-            <a class="mini-text-btn" href="#start">Về đầu trang</a>
-          </div>
-        </div>
-
-        <div class="members-grid" id="members-grid"></div>
-      </div>
-    </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand">
         <strong>Khu Vườn Thông Minh • 3D Lab</strong>
-        <span>© 2026–2027 Nhóm 2 – Lớp 12B6, Trường THPT Vinh Xuân</span>
+        <span>© 2026–2027 Trường THPT Vinh Xuân</span>
       </div>
-      <a href="#studio" class="btn btn-glass btn-sm">Trở lại Studio 3D</a>
+      <div class="footer-actions">
+            <a id="footer-live-cta" href="https://huy288326-cell.github.io/khu-vuon-iot/" class="btn btn-primary btn-sm">
+              <span>Mở Live Dashboard</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+            </a>
+            <a class="mini-text-btn" href="#start">Về đầu trang</a>
+        <a href="#studio" class="btn btn-glass btn-sm">Trở lại Studio 3D</a>
+      </div>
     </div>
   </footer>
 
@@ -833,6 +817,6 @@
   <!-- Toast notifications -->
   <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/main.js?v=signal1"></script>
+  <script type="module" src="./js/main.js?v=school1"></script>
 </body>
 </html>

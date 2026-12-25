@@ -1,6 +1,6 @@
 /* =========================================================
    KHU VƯỜN THÔNG MINH • 3D LAB — Emerald Dark Glassmorphism
-   Trường THPT Vinh Xuân • Nhóm 2 – Lớp 12B6 (2026–2027)
+   Trường THPT Vinh Xuân (2026–2027)
    ========================================================= */
 :root {
   --bg: #05110c;
@@ -908,28 +908,11 @@ input[type="range"]::-moz-range-thumb {
 .grand-filtered { font-size: .78rem; color: var(--sub); font-variant-numeric: tabular-nums; }
 .grand-total { font-family: var(--font-display); font-size: clamp(1.3rem, 2.4vw, 1.85rem); color: var(--accent); font-variant-numeric: tabular-nums; }
 
-/* ============ 6. TEAM & FOOTER ============ */
-.team-banner {
-  padding: 24px 26px; margin-bottom: 18px;
-  display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap;
-}
-.team-banner-copy h2 { font-family: var(--font-display); font-size: clamp(1.3rem, 2.2vw, 1.75rem); margin: 4px 0; }
-.team-banner-copy p { font-size: .86rem; color: var(--sub); }
-.team-banner-links { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+/* ============ FOOTER ============ */
 .local-note { font-size: .74rem; color: var(--sub); }
 
-.members-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-.member-card { padding: 16px; display: flex; align-items: center; gap: 12px; border-radius: 16px; }
-.member-avatar {
-  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0;
-  font-family: var(--font-display); font-weight: 800; font-size: .86rem; color: #042116;
-  background: linear-gradient(135deg, var(--mc, var(--accent)), var(--accent-2));
-}
-.member-info { min-width: 0; }
-.member-info strong { display: block; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.member-info small { display: block; font-size: .74rem; color: var(--sub); }
-
 .site-footer { border-top: 1px solid var(--stroke); padding: 24px 0 36px; background: rgba(3, 10, 7, .7); }
+.footer-actions { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .footer-brand { display: flex; flex-direction: column; gap: 2px; }
 .footer-brand strong { font-family: var(--font-display); font-size: .9rem; }
@@ -1096,7 +1079,7 @@ input[type="range"]::-moz-range-thumb {
 
   .explode-grid { grid-template-columns: 1fr; }
   .vp-hint { display: none; }
-  .team-banner-links { align-items: flex-start; }
+
 }
 
 @media (max-width: 768px) {

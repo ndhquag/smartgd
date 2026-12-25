@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { buildSmartGardenModel } from "./garden-models.js?v=signal1";
+import { buildSmartGardenModel } from "./garden-models.js?v=school1";
 
 const CLIP_KEYS = ["x", "y", "z", "diagonal"];
 const CLIP_COLORS = {

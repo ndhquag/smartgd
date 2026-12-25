@@ -2,7 +2,7 @@
  * project-data.js — Cơ sở dữ liệu kỹ thuật, cấu trúc 7 phân hệ, 34 linh kiện 3D,
  * mặt cắt đa chiều, sơ đồ mạch & dự toán BOM cho Khu Vườn Thông Minh AI & IoT.
  *
- * Trường THPT Vinh Xuân — Nhóm 2 – Lớp 12B6 — Năm học 2026 – 2027
+ * Trường THPT Vinh Xuân — Năm học 2026 – 2027
  * Mọi chân GPIO, giao thức, thông số cảm biến và thuật toán được trích xuất trực
  * tiếp từ mã nguồn firmware (.ino / .gs / .py / server.js) của dự án.
  *
@@ -15,22 +15,11 @@ export const PROJECT_META = {
   subtitle:
     "Mô phỏng CAD 3D tương tác, mặt cắt đa chiều 4 trục, sơ đồ PCB quang phổ NPK 7×9 cm & dự toán linh kiện BOM — Trường THPT Vinh Xuân",
   school: "Trường THPT Vinh Xuân",
-  group: "Nhóm 2 – Lớp 12B6",
   academicYear: "2026 – 2027",
   priceNote:
     "Đơn giá VNĐ là giá tham khảo ước tính trên thị trường linh kiện Việt Nam; hỗ trợ chỉnh sửa trực tiếp và lưu localStorage trên trình duyệt.",
   liveDashboardUrl: "https://huy288326-cell.github.io/khu-vuon-iot/",
   localDashboardPath: "Web/index.html",
-  members: [
-    { id: 1, name: "Nguyễn Đỗ Huy Quang", role: "Trưởng nhóm • Kiến trúc hệ thống & Firmware IoT" },
-    { id: 2, name: "Huỳnh Hoàng Hải", role: "Phần cứng • Tủ điều khiển chính & Cảm biến môi trường" },
-    { id: 3, name: "Nguyễn Bảo Ngọc", role: "Cảm biến quang phổ • Mạch PCB NPK 7×9 cm & Hiệu chuẩn" },
-    { id: 4, name: "Hồ Bình Minh", role: "Cơ khí tự động • Hệ mái che NEMA14 & Trục vít me" },
-    { id: 5, name: "Nguyễn Thị An Hương", role: "Hệ phun sương • Điều khiển ULN2803 & Bơm vi áp" },
-    { id: 6, name: "Hồ Hoàng Thanh Quân", role: "AI Thị giác • ESP32-S3 CAM OV5640 & Render Relay" },
-    { id: 7, name: "Hoàng Thị Mỹ Lộc", role: "AI Giọng nói • Trợ lý Hey Coconut & Giao diện Web" },
-    { id: 8, name: "Nguyễn Thị Hoàng Nghi", role: "Tài liệu kỹ thuật • Kiểm thử thực nghiệm & Dự toán BOM" },
-  ],
   contextCards: [
     {
       icon: "sprout",
@@ -210,7 +199,7 @@ export const COMPONENTS = [
     pinsAndSpecs: [
       "Kích thước tỉ lệ mô hình: 4.40 × 2.60 × 0.55 m",
       "Trụ góc chịu tải cho thanh ray & trục vít me mái che",
-      "Tích hợp biển tên Trường THPT Vinh Xuân – Nhóm 2 – 12B6",
+      "Tích hợp biển tên Trường THPT Vinh Xuân",
     ],
     crossSectionNote:
       "Khi cắt theo trục X hoặc Z sẽ thấy vách gỗ có độ dày thực, khung xương đỡ đáy và hốc luồn ống thoát nước bên trong.",

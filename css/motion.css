@@ -279,7 +279,7 @@ html {scrollbar-gutter:stable;}
 .main-nav a.is-active,.btn-glass,.pill-toggle,.icon-btn,.studio-tour a {
   background:linear-gradient(125deg,#d4ffea1a,#71f4c20d);box-shadow:inset 0 1px 1px #fff2,inset 0 -1px 2px #abfff013;
 }
-:is(.context-card,.workflow-step,.member-card,.arch-card,.sch-card,.studio-pane,.kpi-chip){
+:is(.context-card,.workflow-step,.arch-card,.sch-card,.studio-pane,.kpi-chip){
   background:radial-gradient(110% 85% at calc(30% + var(--tilt,0) * 60%) -12%,#cbfff524,transparent),linear-gradient(124deg,#92ffe30b,#38bb8410 35%,#edfffa04 72%,#d6fff010);
   box-shadow:inset 0 1px 1px #e4fff424,inset 0 -2px 4px #c5fff409,0 18px 46px -22px #0007;
 }
@@ -327,10 +327,10 @@ body.eco-mode #orbitalView{transform:none}
 @media(max-width:600px){.orb-card{border-radius:14px}}
 @media (forced-colors:active){#intro-title em{color:CanvasText}}
 
-:is(.context-card,.workflow-step,.member-card,.arch-card,.sch-card,.kpi-chip,.studio-pane) {
+:is(.context-card,.workflow-step,.arch-card,.sch-card,.kpi-chip,.studio-pane) {
   position:relative;
 }
-:is(.context-card,.workflow-step,.member-card,.arch-card,.sch-card,.kpi-chip,.studio-pane,.orb-card)::after {
+:is(.context-card,.workflow-step,.arch-card,.sch-card,.kpi-chip,.studio-pane,.orb-card)::after {
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:radial-gradient(165px circle at var(--glint,-400px -400px),#dbfff621,transparent 100%);
 }
